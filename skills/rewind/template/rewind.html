@@ -251,7 +251,7 @@ const MONTHS = ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"];
 const RENDER = {
   selfFix: (d) => ({ idx: "Own goals", title: "Fixed your own work", body: [
     h("div", { className: "big" }, Math.round(d.rate * 100) + "%"),
-    h("p", { className: "note" }, `${d.count} fix PRs touched files from one of your own PRs merged in the 7 days before.${d.fastestHours != null ? ` Fastest follow-up: ${d.fastestHours < 1 ? "under an hour" : d.fastestHours + "h"}.` : ""}`)] }),
+    h("p", { className: "note" }, `${d.count} fix PRs mostly patched files from one of your own PRs merged in the ${d.days} days before.${d.fastestHours != null ? ` Fastest follow-up: ${d.fastestHours < 1 ? "under an hour" : d.fastestHours + "h"}.` : ""}`)] }),
   records: (d) => ({ idx: "Records", title: "Hall of fame", wide: true, body: [h("div", { className: "rec" }, Object.entries({ biggest: "Biggest PR", mostDiscussed: "Most discussed", longestOpen: "Longest road to merge", biggestBurial: "Biggest burial" }).filter(([k]) => d[k]).map(([k, label]) => {
     const r = d[k];
     const name = r.private ? "A PR in a private repo" : r.title ? h("a", { href: r.url, target: "_blank" }, r.title) : `${r.repo}#${r.number}`;
@@ -357,19 +357,29 @@ const BODY = [
   "......o222222o......", "......o22oo22o......", "......o22oo22o......", "......o11oo11o......",
   ".....o111oo111o.....", ".....oooo..oooo.....", "....................", "....................",
 ];
-const HOOD = (c) => ({ x: 5, y: 3, rows: ["..oooooo..", ".o" + c.repeat(6) + "o.", "o" + c + "......" + c + "o", "o" + c + "......" + c + "o", "o" + c + "......" + c + "o", ".o" + c + "...." + c + "o."] });
+const HOOD = (c) => ({ face: true, x: 5, y: 3, rows: ["..oooooo..", ".o" + c.repeat(6) + "o.", "o" + c + "......" + c + "o", "o" + c + "......" + c + "o", "o" + c + "......" + c + "o", ".o" + c + "...." + c + "o."] });
 const GEAR = {
-  barbarian: [{ x: 5, y: 2, rows: ["o........o", "mo......om", ".mmmmmmmm."] }, { x: 15, y: 8, rows: [".ooo", "womm", "wmmm", "wmmm", "womm", "w...", "w...", "w...", "w...", "w...", "w...", "w..."] }],
-  wizard: [{ x: 5, y: 0, rows: ["....oo....", "...o33o...", "..o3s33o..", ".o333333o.", "oooooooooo"] }, { x: 3, y: 6, rows: ["4", "s", "w", "w", "w", "w", "w", "w", "w", "w", "w", "w", "w", "w", "w"] }],
-  monk: [{ x: 7, y: 5, rows: ["ssssss"] }, { x: 15, y: 4, rows: ["m", "w", "w", "w", "w", "w", "w", "w", "w", "w", "w", "w", "w", "w", "w", "w", "m"] }],
-  paladin: [{ x: 6, y: 3, rows: ["oooooooo", "ommmmmmo", "om....mo"] }, { x: 1, y: 11, rows: ["ooooo", "o4s4o", "ossso", "o4s4o", ".o4o.", "..o.."] }, { x: 14, y: 6, rows: [".m.", ".m.", ".m.", ".m.", ".m.", ".m.", "sss", ".w."] }],
-  bard: [{ x: 5, y: 1, rows: ["........4.", ".......4..", "..oooooo..", ".o333333o."] }, { x: 14, y: 9, rows: ["..ow", ".ow.", "oww.", "owsw", "owwo", ".oo."] }],
+  barbarian: [{ hat: true, x: 5, y: 2, rows: ["o........o", "mo......om", ".mmmmmmmm."] }, { x: 15, y: 8, rows: [".ooo", "womm", "wmmm", "wmmm", "womm", "w...", "w...", "w...", "w...", "w...", "w...", "w..."] }],
+  wizard: [{ hat: true, x: 5, y: 0, rows: ["....oo....", "...o33o...", "..o3s33o..", ".o333333o.", "oooooooooo"] }, { x: 3, y: 6, rows: ["4", "s", "w", "w", "w", "w", "w", "w", "w", "w", "w", "w", "w", "w", "w"] }],
+  monk: [{ face: true, x: 7, y: 5, rows: ["ssssss"] }, { x: 15, y: 4, rows: ["m", "w", "w", "w", "w", "w", "w", "w", "w", "w", "w", "w", "w", "w", "w", "w", "m"] }],
+  paladin: [{ hat: true, x: 6, y: 3, rows: ["oooooooo", "ommmmmmo", "om....mo"] }, { x: 1, y: 11, rows: ["ooooo", "o4s4o", "ossso", "o4s4o", ".o4o.", "..o.."] }, { x: 14, y: 6, rows: [".m.", ".m.", ".m.", ".m.", ".m.", ".m.", "sss", ".w."] }],
+  bard: [{ hat: true, x: 5, y: 1, rows: ["........4.", ".......4..", "..oooooo..", ".o333333o."] }, { x: 14, y: 9, rows: ["..ow", ".ow.", "oww.", "owsw", "owwo", ".oo."] }],
   ranger: [HOOD("2"), { x: 1, y: 6, rows: ["..o", ".ow", "ow.", "w..", "w..", "w..", "w..", "w..", "w..", "ow.", ".ow", "..o"] }],
-  rogue: [HOOD("1"), { x: 7, y: 6, rows: ["1o11o1"] }, { x: 15, y: 11, rows: ["m", "m", "s", "w"] }],
+  rogue: [HOOD("1"), { face: true, x: 7, y: 6, rows: ["1o11o1"] }, { x: 15, y: 11, rows: ["m", "m", "s", "w"] }],
   necromancer: [HOOD("1"), { x: 2, y: 4, rows: [".ooo.", "o444o", "o4o4o", ".o4o.", "..w..", "..w..", "..w..", "..w..", "..w..", "..w..", "..w..", "..w..", "..w..", "..w..", "..w.."] }],
 };
+const GEAR_COLORS = () => ({ o: INK, k: [233, 180, 141], 1: RAMP[1], 2: RAMP[2], 3: RAMP[3], 4: RAMP[4], s: B, m: [201, 205, 216], w: [138, 90, 53] });
+// Gear on a photo portrait: sprite gear scaled up and anchored to the detected head (sprite head spans x 6..13 from y 4).
+function drawGear(ctx, key, head) {
+  const C = GEAR_COLORS(), k = Math.max(2, Math.round(head.width / 8));
+  for (const g of (GEAR[key] ?? []).filter((g) => !g.face && !(head.medallion && g.hat))) g.rows.forEach((row, dy) => [...row].forEach((ch, dx) => {
+    if (!C[ch]) return;
+    ctx.fillStyle = `rgb(${C[ch]})`;
+    ctx.fillRect(Math.round(head.cx + (g.x + dx - 10) * k), Math.round(head.top + (g.y + dy - 4) * k), k, k);
+  }));
+}
 function drawSprite(ctx, key) {
-  const C = { o: INK, k: [233, 180, 141], 1: RAMP[1], 2: RAMP[2], 3: RAMP[3], 4: RAMP[4], s: B, m: [201, 205, 216], w: [138, 90, 53] };
+  const C = GEAR_COLORS();
   const grid = BODY.map((r) => r.split(""));
   for (const g of GEAR[key] ?? []) g.rows.forEach((row, dy) => [...row].forEach((ch, dx) => { if (ch !== "." && grid[g.y + dy]?.[g.x + dx] !== undefined) grid[g.y + dy][g.x + dx] = ch; }));
   const W = ctx.canvas.width, s = Math.floor(W / 24), ox = Math.floor((W - 20 * s) / 2), oy = Math.floor((W - 24 * s) / 2) + s;
@@ -399,13 +409,17 @@ function pixelate(ctx, img) {
     if (X > 0) stack.push([i - 1, i]); if (X < M - 1) stack.push([i + 1, i]); if (Y > 0) stack.push([i - M, i]); if (Y < M - 1) stack.push([i + M, i]);
   }
   const removed = bg.reduce((a, v) => a + v, 0) / (M * M);
-  const useMask = removed > .08 && removed < .8;
+  // Trust the cutout only when background shows on both sides at head height, not just in a strip.
+  const side = (x0) => { let n = 0; for (let y = Math.round(M * .25); y < M * .45; y++) for (let x = x0; x < x0 + 4; x++) n += bg[y * M + x]; return n / (Math.round(M * .2) * 4); };
+  const useMask = removed > .08 && removed < .8 && side(0) > .6 && side(M - 4) > .6;
   // Downsample: a cell is subject when most of its 4x4 subpixels are; tone is the cell's mean luminance.
   const sub = new Uint8Array(N * N), lum = new Float32Array(N * N);
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
     let s = 0, l = 0, n = 0;
     for (let dy = 0; dy < 4; dy++) for (let dx = 0; dx < 4; dx++) { const i = (y * 4 + dy) * M + x * 4 + dx; l += L(i); n++; if (!useMask || !bg[i]) s++; }
-    sub[y * N + x] = s >= 8 ? 1 : 0; lum[y * N + x] = l / n;
+    // No clean cutout (busy background): crop to an oval medallion instead.
+    sub[y * N + x] = useMask ? (s >= 8 ? 1 : 0) : (((x + .5 - N / 2) / (N * .42)) ** 2 + ((y + .5 - N * .54) / (N * .47)) ** 2 <= 1 ? 1 : 0);
+    lum[y * N + x] = l / n;
   }
   // Keep only the largest subject island (drops specks the flood fill left behind).
   const comp = new Int32Array(N * N).fill(-1); let best = -1, bestSize = 0;
@@ -444,14 +458,18 @@ function pixelate(ctx, img) {
     if (col) out.data.set([...col, 255], i * 4);
   }
   ctx.putImageData(out, 0, 0);
-  return true;
+  let top = N, xs = 0, n = 0;
+  for (let i = 0; i < N * N; i++) if (head[i]) top = Math.min(top, (i / N) | 0);
+  let minX = N, maxX = 0;
+  for (let y = top; y < Math.min(N, top + 14); y++) for (let x = 0; x < N; x++) if (head[y * N + x]) { xs += x; n++; if (y >= top + 6) { minX = Math.min(minX, x); maxX = Math.max(maxX, x); } }
+  return useMask ? { top, cx: n ? xs / n + .5 : N / 2, width: Math.max(8, maxX - minX + 1) } : { top: N * .3, cx: N / 2, width: N * .4, medallion: true };
 }
 {
   const ctx = $("#portrait").getContext("2d");
   const sprite = () => { ctx.canvas.width = ctx.canvas.height = 96; drawSprite(ctx, P.key); };
   const forced = new URLSearchParams(location.search).get("sprite");
   if (!R.meta.avatar || forced != null) sprite();
-  else { const img = new Image(); img.onload = () => { if (!pixelate(ctx, img)) sprite(); }; img.onerror = sprite; img.src = R.meta.avatar; }
+  else { const img = new Image(); img.onload = () => { const head = pixelate(ctx, img); if (!head) return sprite(); ctx.canvas.width = ctx.canvas.height = 96; const keep = document.createElement("canvas"); keep.width = keep.height = 48; pixelate(keep.getContext("2d"), img); ctx.imageSmoothingEnabled = false; ctx.drawImage(keep, 0, 0, 96, 96); drawGear(ctx, P.key, { ...head, top: head.top * 2, cx: head.cx * 2, width: head.width * 2 }); }; img.onerror = sprite; img.src = R.meta.avatar; }
 }
 
 // ---------- Card tilt + holo foil ----------

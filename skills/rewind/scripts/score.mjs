@@ -19,14 +19,21 @@ const lateNight = merged.filter((p) => { const h = local(p.mergedAt).hour; retur
 const weekend = merged.filter((p) => [0, 6].includes(local(p.mergedAt).weekday));
 const buried = prs.filter((p) => p.deletions > 200 && p.deletions > 2 * p.additions);
 
-// --- Self-fix: a fix/revert PR touching files from your own PR merged in the 7 days before it.
+// --- Self-fix: a fix/hotfix/revert PR where at least half its files come from your own PR merged in the 3 days before it.
 const noise = /(^|\/)(pnpm-lock\.yaml|package-lock\.json|yarn\.lock|package\.json|CHANGELOG\.md|\.changeset\/)/;
 const FIXY = new Set(["bugfix", "hotfix", "revert"]);
+const SELF_FIX_DAYS = 3;
 const selfFixes = [];
-for (const b of prs.filter((p) => FIXY.has(p.category) || /\bfix(es|ed)?\b/i.test(p.title))) {
-  const files = new Set(b.paths.filter((f) => !noise.test(f)));
+for (const b of prs.filter((p) => FIXY.has(p.category))) {
+  const files = b.paths.filter((f) => !noise.test(f));
   const t = Date.parse(b.createdAt);
-  const a = merged.find((p) => p.id !== b.id && p.repo === b.repo && Date.parse(p.mergedAt) < t && t - Date.parse(p.mergedAt) < 7 * 864e5 && p.paths.some((f) => files.has(f)));
+  const a = files.length > 0 && merged.find((p) => {
+    if (p.id === b.id || p.repo !== b.repo) return false;
+    const gap = t - Date.parse(p.mergedAt);
+    if (gap <= 0 || gap > SELF_FIX_DAYS * 864e5) return false;
+    const theirs = new Set(p.paths);
+    return files.filter((f) => theirs.has(f)).length / files.length >= 0.5;
+  });
   if (a) selfFixes.push({ fix: b.id, original: a.id, hours: Math.round((t - Date.parse(a.mergedAt)) / 36e5), private: b.private || a.private });
 }
 const shipped = merged.filter((p) => !FIXY.has(p.category)).length;
@@ -37,12 +44,12 @@ const W = {
   wizard: n("feature") + 0.3 * n("perf"),
   monk: n("refactor") + 0.6 * n("test") + 0.7 * n("perf") + 0.3 * n("chore"),
   paladin: n("security"),
-  bard: n("docs") + 0.4 * (gh.totals.reviewedPrs || 0),
+  bard: n("docs") + 0.1 * (gh.totals.reviewedPrs || 0), // reviews tip the scale, never decide it alone
   ranger: n("infra") + 0.8 * n("deps") + 0.5 * n("release"),
   rogue: n("hotfix") + 0.5 * lateNight.length + 0.3 * weekend.length,
-  necromancer: n("revert") + 0.7 * buried.length,
+  necromancer: n("revert") + 0.4 * buried.length,
 };
-const BASELINE = { barbarian: 0.25, wizard: 0.35, monk: 0.12, paladin: 0.02, bard: 0.12, ranger: 0.08, rogue: 0.04, necromancer: 0.02 };
+const BASELINE = { barbarian: 0.25, wizard: 0.35, monk: 0.12, paladin: 0.02, bard: 0.12, ranger: 0.08, rogue: 0.04, necromancer: 0.03 };
 const totalW = Object.values(W).reduce((a, b) => a + b, 0) || 1;
 const scores = Object.fromEntries(Object.entries(W).map(([k, v]) => [k, +((v / totalW) / BASELINE[k]).toFixed(3)]));
 const ranked = Object.entries(scores).sort((a, b) => b[1] - a[1]);
@@ -78,7 +85,7 @@ const result = {
   stats,
   categories: cat,
   github: { ...gh.totals, mergeRate: prs.length ? +(merged.length / prs.length).toFixed(3) : 0 },
-  selfFix: { count: selfFixes.length, rate: shipped ? +(selfFixes.length / shipped).toFixed(3) : 0, fastestHours: Math.min(...selfFixes.map((s) => s.hours), Infinity), examples: selfFixes.filter((s) => !s.private).slice(0, 5) },
+  selfFix: { days: SELF_FIX_DAYS, count: selfFixes.length, rate: shipped ? +(selfFixes.length / shipped).toFixed(3) : 0, fastestHours: Math.min(...selfFixes.map((s) => s.hours), Infinity), examples: selfFixes.filter((s) => !s.private).slice(0, 5) },
   timing: {
     lateNightMerges: lateNight.length, weekendMerges: weekend.length, medianHoursToMerge: stats.DEX.raw,
     prByHour: Array.from({ length: 24 }, (_, h) => prs.filter((p) => local(p.createdAt).hour === h).length),

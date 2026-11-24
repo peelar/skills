@@ -93,7 +93,7 @@ function moduleData(type) {
       const a = s.agents;
       return { totals: a.totals, byProvider: a.byProvider, bySurface: a.bySurface, byModel: a.byModel, byHour: a.byHour, byMonth: a.byMonth, longestSession: a.longestSession, streak: a.streak, topProjects: opts["show-projects"] ? a.topProjects : null };
     }
-    case "selfFix": return { count: s.selfFix.count, rate: s.selfFix.rate, fastestHours: Number.isFinite(s.selfFix.fastestHours) ? s.selfFix.fastestHours : null };
+    case "selfFix": return { days: s.selfFix.days, count: s.selfFix.count, rate: s.selfFix.rate, fastestHours: Number.isFinite(s.selfFix.fastestHours) ? s.selfFix.fastestHours : null };
     case "records": return Object.fromEntries(Object.entries(s.records).map(([k, r]) => [k, safeRef(r)]));
     case "repos": return s.repos.map((r, i) => (r.private ? { private: true, label: "Private repo", count: r.count } : { private: false, label: r.repo, count: r.count }));
     case "timeline": return { prs: s.timing.prByMonth, agents: withAgents ? s.agents.byMonth : null };

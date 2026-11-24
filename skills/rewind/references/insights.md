@@ -31,7 +31,7 @@ The build truncates anything longer, so write to the limit.
 | type | Shows | Pick when |
 | --- | --- | --- |
 | `agents` | sessions, prompts, tokens, subagents, provider split, longest session | agent threads are on: always include it |
-| `selfFix` | % of shipped PRs followed by a fix to the same files within 7 days | always a good story, high or low |
+| `selfFix` | % of shipped PRs followed within 3 days by a fix to mostly the same files | always a good story, high or low |
 | `records` | biggest PR, most discussed, longest road to merge, biggest deletion | almost always |
 | `categories` | split of PR labels | the split is lopsided or surprising |
 | `timeline` | PRs (and agent sessions) per month | the year has a clear shape: a ramp, a gap, a spike |
