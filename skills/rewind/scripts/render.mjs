@@ -39,5 +39,7 @@ if (opts.full) {
 const { data } = await send("Page.captureScreenshot", { format: "png", captureBeyondViewport: Boolean(opts.full), ...(clip ? { clip } : {}) });
 const outFile = path.join(dir, opts.name ?? (opts.full ? "rewind-full.png" : "rewind.png"));
 fs.writeFileSync(outFile, Buffer.from(data, "base64"));
-ws.close(); proc.kill(); fs.rmSync(profile, { recursive: true, force: true });
+ws.close(); proc.kill();
+await new Promise((r) => (proc.exitCode !== null ? r() : proc.once("exit", r)));
+fs.rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
 console.log(outFile);

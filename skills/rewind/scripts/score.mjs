@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Turns github.json + labels.json (+ agents.json when present) into stats.json: class, stat bars, records, self-fix rate.
-// Deterministic: same inputs, same class. Formula lives in references/classes.md; keep the two in sync.
+// Deterministic: same inputs, same class. Roster and themes live in classes.mjs; weights and baselines below.
 import path from "node:path";
 import { args, outDir, readJSON, writeJSON, countBy, longestStreak, local } from "./lib.mjs";
 
@@ -31,7 +31,7 @@ for (const b of prs.filter((p) => FIXY.has(p.category) || /\bfix(es|ed)?\b/i.tes
 }
 const shipped = merged.filter((p) => !FIXY.has(p.category)).length;
 
-// --- Class scores: share of weighted points over the share a typical developer has. See references/classes.md.
+// --- Class scores: share of weighted points over the share a typical developer has.
 const W = {
   barbarian: n("bugfix") + 0.5 * n("hotfix"),
   wizard: n("feature") + 0.3 * n("perf"),

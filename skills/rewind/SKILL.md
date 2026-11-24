@@ -1,0 +1,69 @@
+---
+name: rewind
+description: Year-in-review for a developer. Reads your GitHub activity and local agent threads (Claude Code, Codex, T3 Code, opencode) since January 1, assigns an RPG class, and builds a self-contained rewind.html with an optional matching video.
+disable-model-invocation: true
+---
+
+# Rewind
+
+Build the user's year-in-review: one page, the same design for everyone, filled with their numbers and a few lines of your writing. Scripts do all collecting and counting; you orchestrate, label what the rules could not, and write the insight slots.
+
+All scripts live in `scripts/`, need Node ≥ 22.15 and nothing else, and write to `~/.rewind/<year>/` (override with `--out`). Pass the same `--year` / `--out` to every script. Run them from this skill's directory.
+
+## 1. Look around
+
+Run `node scripts/discover.mjs`. It is read-only and quick. It reports the GitHub login and PR count, which agent tools have history and where, whether Chrome, ffmpeg and the video dependencies are present, and a token estimate.
+
+If `gh` is missing or logged out, ask the user to run `gh auth login`; nothing else can start without it. If Node is too old, say which version is needed.
+
+## 2. Plan card
+
+Show one short summary of what discovery found (one line per source, plus the estimate), then one set of checkboxes with defaults ticked. Use your question tool with multi-select when you have one; otherwise a markdown checklist and wait for the reply. This is the only time you ask anything.
+
+| Option | Default | Effect |
+| --- | --- | --- |
+| Agent threads | on when any tool was found | runs `agents.mjs`; off passes `--no-agents` to `build.mjs` |
+| Private repos | on | off passes `--public-only` to `github.mjs` |
+| Public PR titles on the page | on | off passes `--hide-titles` to `build.mjs` |
+| Project folder names on the page | off | on passes `--show-projects` to `build.mjs` |
+| Video (30 s, vertical) | off | runs step 8; say it installs Remotion (~200 MB, one time) when `remotionReady` is false, and ffmpeg when missing |
+
+Put the year (default: current, Jan 1 to today) and the token estimate on the card as plain lines. Then run every remaining step without stopping.
+
+## 3. Collect
+
+Run in parallel:
+
+- `node scripts/github.mjs [--public-only]`: about a minute per 350 PRs.
+- `node scripts/agents.mjs` when agent threads are on. Reads metadata only (timestamps, folder, model, token counts), never message text.
+- When video is on and `remotionReady` is false: `pnpm install` (or `npm install`) in `video/`, in the background.
+
+## 4. Label PRs
+
+1. `node scripts/classify.mjs prepare`. Rules label conventional-commit titles, reverts, dependency bumps and path-only PRs; the rest land in `batches/NNN.json` (≤ 100 PRs each, capped at 1,500 PRs by sampling).
+2. For each batch, dispatch one subagent on the cheapest model you have (Haiku in Claude Code, a mini model in Codex), all at once, with this brief: *Follow `references/classify.md` exactly. Batch: `<out>/batches/NNN.json`. Write: `<out>/labels/NNN.json`.* With no subagents available, label the batches yourself in the same format.
+3. `node scripts/classify.mjs merge`. Every PR has a label when it reports `labelled` equal to the PR total.
+
+Batch files hold private PR titles. They stay on disk and in the labelling subagents; they never go into anything you write.
+
+## 5. Score
+
+`node scripts/score.mjs`. It computes the class (primary and secondary), level, six stat bars, the self-fix rate, records, repos, the heatmap and timing in `stats.json`. The class comes from the formula, never from you.
+
+## 6. Write the insights
+
+Read `stats.json`, `labels.json` (its `notable` list) and, for agent threads, `agents.json`. Then follow [`references/insights.md`](references/insights.md) to pick modules, take a deeper look at up to 10 public PRs, and write `insights.json`.
+
+## 7. Build and check
+
+1. `node scripts/build.mjs [--hide-titles] [--show-projects] [--no-agents]`. Exit code 2 means a private repo name, private PR title or hidden project name appeared in your text: rewrite `insights.json` and build again.
+2. `node scripts/render.mjs` (hero) and `node scripts/render.mjs --full` (whole page) screenshot it with local Chrome. Look at both. Every module renders, nothing overlaps, no text overflows. Fix `insights.json` when copy is the cause; report a template bug when it is not.
+3. Open `rewind.html` for the user (`open` on macOS, `xdg-open` on Linux).
+
+## 8. Video (when chosen)
+
+Follow [`references/video.md`](references/video.md).
+
+## 9. Report
+
+Reply with: the class line (e.g. *Wizard / Necromancer, level 24*), the hero screenshot inline, links to `rewind.html` (and `rewind.mp4`), and one cost line: PRs labelled by rules vs. model, batches dispatched, subagent tokens if your harness reported them. Mention the in-page buttons: the share card (1080×1920 PNG) and Save as PDF.

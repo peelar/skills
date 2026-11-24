@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Composes rewind.json from stats.json + insights.json, enforces privacy, and writes a self-contained rewind.html.
-// Usage: node build.mjs [--out dir] [--hide-titles] [--show-projects] [--no-agents]
+// Usage: node build.mjs [--out dir] [--hide-titles] [--show-projects] [--no-agents] [--no-avatar]
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -54,12 +54,21 @@ const cuts = [q(0.25), q(0.5), q(0.75)];
 const level = (x) => (x <= 0 ? 0 : x <= cuts[0] ? 1 : x <= cuts[1] ? 2 : x <= cuts[2] ? 3 : 4);
 
 const theme = (k) => ({ key: k, ...CLASSES[k] });
+
+// The public GitHub avatar, embedded so the page works offline and the share card can read its pixels.
+async function avatar(login) {
+  try {
+    const r = await fetch(`https://github.com/${encodeURIComponent(login)}.png?size=192`);
+    if (!r.ok) return null;
+    return `data:${r.headers.get("content-type") ?? "image/png"};base64,${Buffer.from(await r.arrayBuffer()).toString("base64")}`;
+  } catch { return null; }
+}
 const g = s.github;
 const rewind = {
   schema: 1,
   meta: {
     login: s.login, name: gh.name, year: Number(s.window.from.slice(0, 4)), from: s.window.from, to: s.window.to,
-    generatedAt: new Date().toISOString(), publicOnly: gh.publicOnly, agents: withAgents,
+    generatedAt: new Date().toISOString(), avatar: opts["no-avatar"] ? null : await avatar(s.login), publicOnly: gh.publicOnly, agents: withAgents,
     sources: ["GitHub", ...(withAgents ? s.agents.sources.map((x) => x.tool) : [])],
   },
   hero: {
