@@ -26,7 +26,7 @@ Show one short summary of what discovery found (one line per source, plus the es
 | Private repos | on | off passes `--public-only` to `github.mjs` |
 | Public PR titles on the page | on | off passes `--hide-titles` to `build.mjs` |
 | Project folder names on the page | off | on passes `--show-projects` to `build.mjs` |
-| Video (30 s, vertical) | off | runs step 8; say it installs Remotion (~200 MB, one time) when `remotionReady` is false, and ffmpeg when missing |
+| Video (30 s, vertical) | off | runs step 8; when `remotionReady` is false, say it installs Remotion once (~200 MB, brings its own ffmpeg) |
 
 Put the year (default: current, Jan 1 to today) and the token estimate on the card as plain lines. Then run every remaining step without stopping.
 
@@ -36,7 +36,7 @@ Run in parallel:
 
 - `node scripts/github.mjs [--public-only]`: about a minute per 350 PRs.
 - `node scripts/agents.mjs` when agent threads are on. Reads metadata only (timestamps, folder, model, token counts), never message text.
-- When video is on and `remotionReady` is false: `pnpm install` (or `npm install`) in `video/`, in the background.
+- When video is on and `remotionReady` is false: `pnpm install --ignore-workspace` (or `npm install`) in `video/`, in the background.
 
 ## 4. Label PRs
 
