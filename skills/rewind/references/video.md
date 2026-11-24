@@ -7,4 +7,6 @@ A 30-second vertical video (1080×1920, 30 fps, H.264) built from the same `rewi
    `ffmpeg -i <out>/rewind.mp4 -vf "select='eq(n\,150)+eq(n\,320)+eq(n\,520)+eq(n\,720)',scale=270:-1,tile=4x1" -frames:v 1 -fps_mode passthrough <out>/video-frames.png`
 3. A long epithet is the usual cause of overflow in the reveal scene; shorten it in `insights.json`, rebuild, render again.
 
+Remotion is free for individuals and companies of up to 3 people; larger companies need a [Remotion company license](https://www.remotion.dev/license).
+
 To preview while editing scenes: `pnpm studio` in `video/`, with `rewind.json` pasted as props.

@@ -1,6 +1,6 @@
 ---
 name: rewind
-description: Year-in-review for a developer. Reads your GitHub activity and local agent threads (Claude Code, Codex, T3 Code, opencode) since January 1, assigns an RPG class, and builds a self-contained rewind.html with an optional matching video.
+description: Year-in-review for a developer. Reads your GitHub activity and local agent threads (Claude Code, Codex, T3 Code) since January 1, assigns an RPG class, and builds a self-contained rewind.html with an optional matching video.
 disable-model-invocation: true
 ---
 
@@ -26,7 +26,7 @@ Show one short summary of what discovery found (one line per source, plus the es
 | Private repos | on | off passes `--public-only` to `github.mjs` |
 | Public PR titles on the page | on | off passes `--hide-titles` to `build.mjs` |
 | Project folder names on the page | off | on passes `--show-projects` to `build.mjs` |
-| Video (30 s, vertical) | off | runs step 8; when `remotionReady` is false, say it installs Remotion once (~200 MB, brings its own ffmpeg) |
+| Video (30 s, vertical) | off | runs step 8; when `remotionReady` is false, say it installs Remotion once (~200 MB, brings its own ffmpeg). Remotion needs a paid company license at companies over 3 people |
 
 Put the year (default: current, Jan 1 to today) and the token estimate on the card as plain lines. Then run every remaining step without stopping.
 
@@ -52,7 +52,7 @@ Batch files hold private PR titles. They stay on disk and in the labelling subag
 
 ## 6. Write the insights
 
-Read `stats.json`, `labels.json` (its `notable` list) and, for agent threads, `agents.json`. Then follow [`references/insights.md`](references/insights.md) to pick modules, take a deeper look at up to 10 public PRs, and write `insights.json`.
+Read `stats.json` and the `notable` list from `labels.json` (`node -e 'console.log(JSON.stringify(require("<out>/labels.json").notable))'`). Both hold public names only. Then follow [`references/insights.md`](references/insights.md) to pick modules, take a deeper look at up to 10 public PRs, and write `insights.json`.
 
 ## 7. Build and check
 
@@ -66,4 +66,4 @@ Follow [`references/video.md`](references/video.md).
 
 ## 9. Report
 
-Reply with: the class line (e.g. *Wizard / Monk, level 24*), the hero screenshot inline, links to `rewind.html`, `rewind.pdf` (and `rewind.mp4`), and one cost line: PRs labelled by rules vs. model, batches dispatched, subagent tokens if your harness reported them. Mention the share-card button on the page: it downloads a 1080×1920 PNG.
+Reply with: the class line (e.g. *Wizard / Monk, level 24*), the hero screenshot inline, links to `rewind.html`, `rewind-full.png`, `rewind.pdf` (and `rewind.mp4`), and one cost line: PRs labelled by rules vs. model, batches dispatched, subagent tokens if your harness reported them. Mention the share-card button on the page: it downloads a 1080×1920 PNG.

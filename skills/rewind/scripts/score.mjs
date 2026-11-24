@@ -71,8 +71,9 @@ const stats = {
 };
 const level = Math.min(99, Math.floor(Math.sqrt(prs.length + gh.totals.reviewedPrs + gh.totals.commits / 5)));
 
-// --- Records. `private: true` entries are never rendered by name; build.mjs enforces that.
-const ref = (p, extra = {}) => p && { id: p.id, repo: p.repo, number: p.number, title: p.title, url: p.url, private: p.private, ...extra };
+// --- Records. stats.json is what the insight writer reads, so private PRs keep only their numbers here.
+const size = (p) => ({ additions: p.additions, deletions: p.deletions, comments: p.comments + p.reviews, days: p.mergedAt ? Math.round((Date.parse(p.mergedAt) - Date.parse(p.createdAt)) / 864e5) : null });
+const ref = (p) => p && (p.private ? { private: true, ...size(p) } : { private: false, id: p.id, repo: p.repo, number: p.number, title: p.title, url: p.url, ...size(p) });
 const by = (f) => [...prs].sort((a, b) => f(b) - f(a))[0];
 const byMonth = countBy(prs, (p) => p.createdAt.slice(0, 7));
 const repos = Object.entries(countBy(prs, (p) => p.repo)).sort((a, b) => b[1] - a[1]).map(([repo, count]) => ({ repo, count, private: prs.find((p) => p.repo === repo).private }));
@@ -100,22 +101,16 @@ const result = {
     longestOpen: ref(by((p) => (p.mergedAt ? Date.parse(p.mergedAt) - Date.parse(p.createdAt) : 0))),
     biggestBurial: ref([...buried].sort((a, b) => b.deletions - a.deletions)[0]),
   },
-  repos: repos.slice(0, 10),
-  nemesis: nemesis ? { repo: nemesis[0].split(":")[0], file: nemesis[0].split(":").slice(1).join(":"), touches: nemesis[1], private: prs.find((p) => p.repo === nemesis[0].split(":")[0]).private } : null,
+  repos: repos.slice(0, 10).map((r) => (r.private ? { private: true, count: r.count } : r)),
+  nemesis: nemesis ? (() => { const repo = nemesis[0].split(":")[0], priv = prs.find((p) => p.repo === repo).private;
+    return priv ? { private: true, touches: nemesis[1] } : { private: false, repo, file: nemesis[0].split(":").slice(1).join(":"), touches: nemesis[1] }; })() : null,
   heatmap: (() => {
     const days = {};
     for (const [d, c] of Object.entries(gh.calendar)) if (d >= gh.window.from.slice(0, 10)) days[d] = { gh: c, agents: 0 };
     for (const [d, c] of Object.entries(agents?.byDay ?? {})) (days[d] ??= { gh: 0, agents: 0 }).agents = c;
     return days;
   })(),
-  agents: agents && { ...agents, byDay: undefined },
+  agents: agents && { ...agents, byDay: undefined, topProjects: undefined }, // folder names stay in agents.json
 };
-// Augment records with size numbers that are safe to show even for private PRs.
-for (const k of Object.keys(result.records)) {
-  const r = result.records[k]; if (!r) continue;
-  const p = prs.find((x) => x.id === r.id);
-  Object.assign(r, { additions: p.additions, deletions: p.deletions, comments: p.comments + p.reviews, days: p.mergedAt ? Math.round((Date.parse(p.mergedAt) - Date.parse(p.createdAt)) / 864e5) : null });
-}
-
 writeJSON(path.join(dir, "stats.json"), result);
 console.log(JSON.stringify({ wrote: path.join(dir, "stats.json"), level, class: result.class, stats: Object.fromEntries(Object.entries(stats).map(([k, v]) => [k, `${v.value} (${v.raw} ${v.label})`])), selfFix: { ...result.selfFix, examples: undefined }, streak }, null, 2));

@@ -75,13 +75,30 @@ const prs = searchAll(`author:${login} is:pr${vis}`).map((p) => ({
 }));
 
 const c = viewer.contributionsCollection;
+
+// contributionsCollection totals and the calendar include private repos. With --public-only, rebuild them per repo.
+let pub = null;
+if (opts["public-only"]) {
+  const r = gql(`query($from: DateTime!, $to: DateTime!) { viewer { contributionsCollection(from: $from, to: $to) {
+    commitContributionsByRepository(maxRepositories: 100) { repository { isPrivate } contributions(first: 100) { totalCount nodes { occurredAt commitCount } } }
+    pullRequestReviewContributionsByRepository(maxRepositories: 100) { repository { isPrivate } contributions(first: 1) { totalCount } } } } }`, { from: w.fromISO, to: w.toISO }).viewer.contributionsCollection;
+  const commits = r.commitContributionsByRepository.filter((x) => !x.repository.isPrivate);
+  const calendar = {};
+  for (const x of commits) for (const n of x.contributions.nodes) { const d = n.occurredAt.slice(0, 10); calendar[d] = (calendar[d] || 0) + n.commitCount; }
+  for (const p of prs) { const d = p.createdAt.slice(0, 10); calendar[d] = (calendar[d] || 0) + 1; }
+  pub = {
+    commits: commits.reduce((a, x) => a + x.contributions.nodes.reduce((b, n) => b + n.commitCount, 0), 0),
+    reviews: r.pullRequestReviewContributionsByRepository.filter((x) => !x.repository.isPrivate).reduce((a, x) => a + x.contributions.totalCount, 0),
+    calendar,
+  };
+}
 const result = {
   login, name: viewer.name, accountCreated: viewer.createdAt, window: { from: w.fromISO, to: w.toISO }, publicOnly: Boolean(opts["public-only"]),
   totals: {
     prs: prs.length,
     merged: prs.filter((p) => p.mergedAt).length,
-    commits: c.totalCommitContributions,
-    reviews: c.totalPullRequestReviewContributions,
+    commits: pub ? pub.commits : c.totalCommitContributions,
+    reviews: pub ? pub.reviews : c.totalPullRequestReviewContributions,
     reviewedPrs: count(`reviewed-by:${login} -author:${login} is:pr created:${range}${vis}`),
     issues: count(`author:${login} is:issue created:${range}${vis}`),
     privateContributions: opts["public-only"] ? 0 : c.restrictedContributionsCount,
@@ -89,7 +106,7 @@ const result = {
     additions: prs.reduce((a, p) => a + p.additions, 0),
     deletions: prs.reduce((a, p) => a + p.deletions, 0),
   },
-  calendar: Object.fromEntries(c.contributionCalendar.weeks.flatMap((wk) => wk.contributionDays.map((d) => [d.date, d.contributionCount]))),
+  calendar: pub ? Object.fromEntries(c.contributionCalendar.weeks.flatMap((wk) => wk.contributionDays.map((d) => [d.date, pub.calendar[d.date] ?? 0]))) : Object.fromEntries(c.contributionCalendar.weeks.flatMap((wk) => wk.contributionDays.map((d) => [d.date, d.contributionCount]))),
   prs,
 };
 

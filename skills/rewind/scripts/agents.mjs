@@ -39,7 +39,15 @@ for (const s of sessions) {
 const human = sessions.filter((s) => !s.subagent && !s.automated);
 const tok = (s) => s.tokens.input + s.tokens.output + s.tokens.cached;
 const days = human.map((s) => local(s.start).day);
-const projects = countBy(human, (s) => (s.project ? path.basename(s.project.replace(/\/(\.worktrees|worktrees)\/.*$/, "")) : null));
+// Project = repo folder. Worktree tools nest checkouts as <root>/worktrees/<repo>/<branch> (T3) or <repo>/.worktrees/<branch>.
+const projectName = (p) => {
+  if (!p) return null;
+  const nested = p.match(/\/worktrees\/([^/]+)\/[^/]+/);
+  if (nested && !/\.worktrees\//.test(p)) return nested[1];
+  if (/\/scratch(\/|$)/.test(p)) return "scratch";
+  return path.basename(p.replace(/\/\.worktrees\/.*$/, "")) || null;
+};
+const projects = countBy(human, (s) => projectName(s.project));
 const top = (m, n) => Object.entries(m).sort((a, b) => b[1] - a[1]).slice(0, n).map(([k, v]) => ({ key: k, count: v }));
 const longest = [...human].sort((a, b) => b.durationMin - a.durationMin)[0];
 

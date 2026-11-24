@@ -55,7 +55,7 @@ body::after { /* film grain */
 .glare { background: radial-gradient(40% 32% at var(--mx) var(--my), rgba(255,255,255,.22), transparent 70%); mix-blend-mode: overlay; }
 .kicker { font: 600 13px/1 var(--mono); letter-spacing: .28em; text-transform: uppercase; color: var(--dim); display: flex; gap: 14px; align-items: center; }
 .kicker b { color: var(--accent); font-weight: 600; }
-.cls { font-weight: 900; font-size: clamp(64px, 10.5vw, 170px); line-height: .82; letter-spacing: -.055em; margin: 28px 0 10px; text-transform: uppercase;
+.cls { white-space: nowrap; font-weight: 900; font-size: clamp(64px, 10.5vw, 170px); line-height: .82; letter-spacing: -.055em; margin: 28px 0 10px; text-transform: uppercase;
   background: linear-gradient(180deg, var(--ink) 30%, color-mix(in srgb, var(--accent) 70%, var(--ink))); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .multi { font: 600 clamp(16px, 2vw, 22px)/1.2 var(--mono); color: var(--dim); display: flex; gap: 16px; align-items: baseline; flex-wrap: wrap; }
 .multi .lvl { color: var(--bg); background: var(--accent); padding: 4px 10px; border-radius: 4px; font-weight: 800; }
@@ -218,6 +218,9 @@ const dfmt = (iso) => new Date(iso).toLocaleDateString("en", { month: "short", d
 const span = `${dfmt(R.meta.from)} – ${dfmt(R.meta.to)} ${R.meta.year}`;
 const text = { year: R.meta.year, login: "@" + R.meta.login, span, class: P.name, secondary: S.glyph + " " + S.name, level: "LVL " + R.hero.level, glyph: P.glyph, epithet: R.hero.epithet, flavor: R.hero.flavor ?? P.tagline };
 document.querySelectorAll("[data-k]").forEach((el) => (el.textContent = text[el.dataset.k] ?? ""));
+// Long class names (NECROMANCER) shrink to fit their column.
+const fit = () => { const el = $(".cls"); el.style.fontSize = ""; const max = el.parentElement.clientWidth; let size = parseFloat(getComputedStyle(el).fontSize); while (el.scrollWidth > max && size > 32) el.style.fontSize = `${(size -= 2)}px`; };
+fit(); addEventListener("resize", fit); document.fonts?.ready.then(fit);
 
 // Stat bars
 for (const [k, s] of Object.entries(R.hero.stats)) {
@@ -276,6 +279,7 @@ const RENDER = {
       h("div", { className: "kv" }, [["sessions", d.totals.sessions], ["prompts", d.totals.prompts], ["tokens", d.totals.tokens.total], ["subagents spawned", d.totals.subagents], ["agent hours", d.totals.hours], ["active days", d.totals.activeDays]].map(([l, v]) => h("div", {}, h("div", { className: "v" }, fmt(v)), h("div", { className: "l" }, l)))),
       h("div", { className: "split", style: "margin-top:32px" }, prov.map(([k, v], i) => h("i", { style: `flex:${v};background:${PALETTE[i]}` }))),
       h("div", { className: "legend" }, prov.map(([k, v], i) => h("span", { style: `--c:${PALETTE[i]}` }, `${k} ${Math.round((v / tot) * 100)}%`)), Object.entries(d.bySurface).map(([k, v]) => h("span", { style: "--c:transparent" }, `via ${k}: ${v}`))),
+      d.topProjects?.length ? h("div", { className: "rows", style: "margin-top:28px" }, d.topProjects.slice(0, 5).map((p) => h("div", { className: "row" }, h("span", {}, p.key), h("span", { className: "muted" }, `${p.count} sessions`), h("div", { className: "track" }, h("i", { style: `width:${(p.count / d.topProjects[0].count) * 100}%` }))))) : null,
       d.longestSession ? h("p", { className: "note" }, `Longest session: ${Math.round(d.longestSession.minutes / 6) / 10}h of active work with ${d.longestSession.provider}. Top model: ${d.byModel[0]?.key ?? "–"}.`) : null] }; },
   plotTwists: (d, m) => ({ idx: "Plot twists", title: "Things nobody saw coming", wide: true, body: [h("div", { className: "twists" }, (m.items ?? []).map((t) => h("p", {}, t)))] }),
   custom: (d, m) => ({ idx: "Bonus", title: m.title ?? "", body: [m.value ? h("div", { className: "big" }, m.value) : null, m.text ? h("p", { className: "note" }, m.text) : null] }),

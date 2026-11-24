@@ -14,6 +14,7 @@ const s = readJSON(path.join(dir, "stats.json"));
 if (!s) throw new Error(`${dir}/stats.json missing; run score.mjs first`);
 const gh = readJSON(path.join(dir, "github.json"));
 const insights = readJSON(path.join(dir, "insights.json"), {});
+const topProjects = readJSON(path.join(dir, "agents.json"), {}).topProjects ?? [];
 const withAgents = Boolean(s.agents) && !opts["no-agents"];
 
 // --- Insight slots: the only free text the agent writes. Lengths are capped so the layout holds.
@@ -39,12 +40,10 @@ for (const p of gh.prs.filter((p) => p.private)) {
 }
 if (withAgents && !opts["show-projects"]) {
   const publicNames = new Set([...publicRepos].map((r) => r.split("/")[1]));
-  for (const p of s.agents.topProjects ?? []) if (p.key.length >= 5 && !publicNames.has(p.key.toLowerCase())) secrets.add(p.key.toLowerCase());
+  for (const p of topProjects) if (p.key.length >= 5 && !publicNames.has(p.key.toLowerCase())) secrets.add(p.key.toLowerCase());
 }
 const hideTitles = Boolean(opts["hide-titles"]);
-const safeRef = (r) => r && (r.private
-  ? { private: true, additions: r.additions, deletions: r.deletions, comments: r.comments, days: r.days }
-  : { private: false, repo: r.repo, number: r.number, url: r.url, title: hideTitles ? null : r.title, additions: r.additions, deletions: r.deletions, comments: r.comments, days: r.days });
+const safeRef = (r) => r && (r.private ? r : { ...r, id: undefined, title: hideTitles ? null : r.title });
 
 // --- Heatmap: GitHub contributions + agent sessions per day, bucketed 0..4 by quartiles of active days.
 const days = Object.entries(s.heatmap).map(([d, v]) => [d, v.gh + (withAgents ? v.agents * 0.5 : 0), v]);
@@ -84,15 +83,15 @@ function moduleData(type) {
   switch (type) {
     case "agents": {
       const a = s.agents;
-      return { totals: a.totals, byProvider: a.byProvider, bySurface: a.bySurface, byModel: a.byModel, byHour: a.byHour, byMonth: a.byMonth, longestSession: a.longestSession, streak: a.streak, topProjects: opts["show-projects"] ? a.topProjects : null };
+      return { totals: a.totals, byProvider: a.byProvider, bySurface: a.bySurface, byModel: a.byModel, byHour: a.byHour, byMonth: a.byMonth, longestSession: a.longestSession, streak: a.streak, topProjects: opts["show-projects"] ? topProjects : null };
     }
     case "selfFix": return { days: s.selfFix.days, count: s.selfFix.count, rate: s.selfFix.rate, fastestHours: Number.isFinite(s.selfFix.fastestHours) ? s.selfFix.fastestHours : null };
     case "records": return Object.fromEntries(Object.entries(s.records).map(([k, r]) => [k, safeRef(r)]));
-    case "repos": return s.repos.map((r, i) => (r.private ? { private: true, label: "Private repo", count: r.count } : { private: false, label: r.repo, count: r.count }));
+    case "repos": return s.repos.map((r) => (r.private ? { private: true, label: "Private repo", count: r.count } : { private: false, label: r.repo, count: r.count }));
     case "timeline": return { prs: s.timing.prByMonth, agents: withAgents ? s.agents.byMonth : null };
     case "clock": return { prByHour: s.timing.prByHour, agentByHour: withAgents ? s.agents.byHour : null, lateNightMerges: s.timing.lateNightMerges, weekendMerges: s.timing.weekendMerges, prByWeekday: s.timing.prByWeekday };
     case "categories": return s.categories;
-    case "nemesis": return s.nemesis && (s.nemesis.private ? { private: true, touches: s.nemesis.touches } : { private: false, repo: s.nemesis.repo, file: s.nemesis.file, touches: s.nemesis.touches });
+    case "nemesis": return s.nemesis;
     default: return null;
   }
 }

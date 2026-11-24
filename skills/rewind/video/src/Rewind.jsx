@@ -10,6 +10,8 @@ const DISPLAY = '"SF Pro Display", "Inter Display", Inter, system-ui, sans-serif
 const MONO = 'ui-monospace, "SF Mono", "JetBrains Mono", Menlo, monospace';
 const fmt = (n) => (n >= 1e9 ? (n / 1e9).toFixed(1) + "B" : n >= 1e6 ? (n / 1e6).toFixed(1) + "M" : n >= 1e4 ? (n / 1e3).toFixed(1) + "k" : Math.round(n).toLocaleString("en"));
 const clamp = { extrapolateLeft: "clamp", extrapolateRight: "clamp" };
+// Heavy display caps run about 0.66em per letter; long class names shrink to fit the frame.
+const fitName = (name, width, max) => Math.min(max, Math.floor(width / (name.length * 0.66)));
 
 export const Rewind = (R) => {
   if (!R?.hero) return <AbsoluteFill style={{ background: BG, color: INK, fontFamily: MONO, fontSize: 40, padding: 80 }}>Render with --props=rewind.json</AbsoluteFill>;
@@ -87,7 +89,7 @@ const Reveal = ({ R }) => {
           </div>
         </div>
         <div style={{ position: "absolute", top: 1180, left: 90, right: 90 }}>
-          <div style={{ fontWeight: 900, fontSize: 190, lineHeight: 0.85, letterSpacing: "-0.055em", textTransform: "uppercase", transform: `scale(${0.6 + name * 0.4})`, transformOrigin: "left bottom", opacity: name }}>{P.name}</div>
+          <div style={{ fontWeight: 900, fontSize: fitName(P.name, 900, 190), lineHeight: 0.85, letterSpacing: "-0.055em", textTransform: "uppercase", transform: `scale(${0.6 + name * 0.4})`, transformOrigin: "left bottom", opacity: name }}>{P.name}</div>
           <div style={{ font: `600 44px ${MONO}`, marginTop: 30, display: "flex", gap: 26, opacity: sub }}>
             <span style={{ background: P.accent, color: BG, padding: "6px 16px", borderRadius: 8, fontWeight: 800 }}>LVL {R.hero.level}</span>
             <span style={{ color: DIM }}>multiclass</span><span style={{ color: R.hero.secondary.accent }}>{R.hero.secondary.glyph} {R.hero.secondary.name}</span>
@@ -183,7 +185,7 @@ const Outro = ({ R }) => {
       <div style={{ borderRadius: 30, padding: 14, background: `linear-gradient(150deg, ${P.accent}, #17171f 40%, ${R.hero.secondary.accent} 120%)`, transform: `scale(${0.8 + s * 0.2})` }}>
         <div style={{ borderRadius: 20, background: "#0b0b11" }}><Sprite R={R} size={420} /></div>
       </div>
-      <div style={{ fontWeight: 900, fontSize: 130, letterSpacing: "-0.05em", textTransform: "uppercase", lineHeight: 0.9 }}>{P.name}</div>
+      <div style={{ fontWeight: 900, fontSize: fitName(P.name, 880, 130), letterSpacing: "-0.05em", textTransform: "uppercase", lineHeight: 0.9 }}>{P.name}</div>
       <div style={{ font: `600 40px ${MONO}`, color: DIM }}>@{R.meta.login} · LVL {R.hero.level} · + {R.hero.secondary.name}</div>
       <Kicker style={{ color: "var(--a)", marginTop: 40 }}>Rewind {R.meta.year}</Kicker>
     </AbsoluteFill>
