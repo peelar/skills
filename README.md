@@ -2,6 +2,16 @@
 
 My collection of agent skills.
 
+## [Rewind](skills/rewind/SKILL.md)
+
+Your coding year as an RPG character sheet. Rewind reads your GitHub activity and your local agent threads (Claude Code, Codex, T3 Code, opencode) since January 1, labels your PRs, and assigns one of eight classes: Barbarian, Wizard, Monk, Paladin, Bard, Ranger, Rogue or Necromancer. It builds a self-contained page with your character card, the year in numbers, an activity heatmap and a few highlights, plus a share card, a PDF and an optional 30-second video.
+
+```text
+/rewind
+```
+
+Agent threads are read as metadata only (timestamps, models, token counts). Private repositories appear as counts, never by name.
+
 ## [Borg](skills/borg/SKILL.md)
 
 Ever wondered what a particular developer would say about your PR?

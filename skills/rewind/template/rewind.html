@@ -145,7 +145,10 @@ footer b { color: var(--ink); font-weight: 600; }
   .twists, .rec { grid-template-columns: 1fr; }
 }
 @media print {
-  .tools, .scroll { display: none; }
+  .tools, .scroll, .foil, .glare { display: none; }
+  .cls { background: none; color: var(--ink); }
+  .card { transform: none; }
+  * { box-shadow: none !important; }
   html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .reveal { opacity: 1; transform: none; }
   .hero { min-height: auto; padding: 80px 0; }
@@ -224,9 +227,11 @@ for (const [k, s] of Object.entries(R.hero.stats)) {
 
 // Numbers with count-up
 for (const n of R.numbers) {
-  $("#numbers").append(h("div", { className: "num" }, h("div", { className: "v", "data-to": n.value }, "0"), h("div", { className: "l" }, n.label), n.sub ? h("div", { className: "s" }, n.sub) : null));
+  $("#numbers").append(h("div", { className: "num" }, h("div", { className: "v", "data-to": n.value }, fmt(n.value)), h("div", { className: "l" }, n.label), n.sub ? h("div", { className: "s" }, n.sub) : null));
 }
-const countUp = (el) => { const to = +el.dataset.to, t0 = performance.now(); const tick = (t) => { const p = Math.min(1, (t - t0) / 1400), e = 1 - Math.pow(1 - p, 4); el.textContent = fmt(Math.round(to * e)); if (p < 1) requestAnimationFrame(tick); }; requestAnimationFrame(tick); };
+const finalize = () => document.querySelectorAll(".reveal").forEach((el) => { el.classList.add("in"); el.querySelectorAll("[data-to]").forEach((n) => { n.dataset.done = 1; n.textContent = fmt(+n.dataset.to); }); });
+addEventListener("beforeprint", finalize);
+const countUp = (el) => { if (el.dataset.done) return; const to = +el.dataset.to, t0 = performance.now(); const tick = (t) => { const p = Math.min(1, (t - t0) / 1400), e = 1 - Math.pow(1 - p, 4); el.textContent = fmt(Math.round(to * e)); if (p < 1 && !el.dataset.done) requestAnimationFrame(tick); }; requestAnimationFrame(tick); };
 
 // Heatmap: full calendar year, Sunday-first columns
 {
@@ -290,7 +295,7 @@ $("#sources").textContent = "Sources: " + R.meta.sources.join(", ");
 
 const io = new IntersectionObserver((es) => es.forEach((e) => { if (!e.isIntersecting) return; e.target.classList.add("in"); e.target.querySelectorAll("[data-to]").forEach(countUp); io.unobserve(e.target); }), { threshold: 0.15 });
 document.querySelectorAll(".reveal").forEach((el) => io.observe(el));
-if (matchMedia("print").matches || new URLSearchParams(location.search).has("static")) document.querySelectorAll(".reveal").forEach((el) => { el.classList.add("in"); el.querySelectorAll("[data-to]").forEach((n) => (n.textContent = fmt(+n.dataset.to))); });
+if (matchMedia("print").matches || new URLSearchParams(location.search).has("static")) finalize();
 
 // ---------- Aura: slow domain-warped noise in the class colors, behind the hero ----------
 const FRAG = `precision highp float;

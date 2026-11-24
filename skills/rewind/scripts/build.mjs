@@ -71,7 +71,7 @@ const rewind = {
   },
   numbers: [
     { label: "Pull requests", value: g.prs, sub: `${g.merged} merged` },
-    { label: "Commits", value: g.commits },
+    { label: "Commits", value: g.commits, sub: g.privateContributions ? `+${g.privateContributions.toLocaleString("en")} hidden private contributions` : undefined },
     { label: "PRs reviewed", value: g.reviewedPrs },
     { label: "Lines changed", value: g.additions + g.deletions, sub: `+${g.additions.toLocaleString("en")} / −${g.deletions.toLocaleString("en")}` },
     ...(withAgents ? [{ label: "Agent sessions", value: s.agents.totals.sessions, sub: `${s.agents.totals.prompts.toLocaleString("en")} prompts` }] : []),
@@ -98,8 +98,16 @@ function moduleData(type) {
 }
 
 const json = JSON.stringify(rewind);
+// Bare private repo names ("ledgerline") are checked as whole words in the text you wrote only: generated data
+// legitimately holds short words ("release", "docs") that a private repo could share.
+const written = JSON.stringify([rewind.hero.epithet, rewind.hero.flavor, rewind.modules.map((m) => [m.headline, m.items, m.title, m.value, m.text])]).toLowerCase();
+const publicNames = new Set([...publicRepos].map((r) => r.split("/")[1]));
+const bareNames = new Set(gh.prs.filter((p) => p.private).map((p) => p.repo.split("/")[1].toLowerCase()).filter((n) => n.length >= 4 && !publicNames.has(n)));
+const escape = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const leaks = [...secrets].filter((x) => json.toLowerCase().includes(x));
-if (leaks.length) { console.error(`Privacy check failed: ${leaks.length} private strings would reach the page. Rewrite insights.json without them.`); process.exit(2); }
+if (leaks.length) { console.error(`Privacy check failed. These private strings would reach the page; rewrite insights.json without them:\n${leaks.map((x) => `  - ${x}`).join("\n")}`); process.exit(2); }
+const maybe = [...bareNames].filter((x) => new RegExp(`(^|[^a-z0-9-])${escape(x)}($|[^a-z0-9-])`).test(written));
+if (maybe.length) console.error(`Privacy warning: your text contains words that are also private repo names: ${maybe.join(", ")}. Keep them only where they are plain words, not the repo.`);
 if (errors.length) console.error(errors.join("\n"));
 
 writeJSON(path.join(dir, "rewind.json"), rewind);

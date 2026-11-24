@@ -56,8 +56,8 @@ Read `stats.json`, `labels.json` (its `notable` list) and, for agent threads, `a
 
 ## 7. Build and check
 
-1. `node scripts/build.mjs [--hide-titles] [--show-projects] [--no-agents]`. Exit code 2 means a private repo name, private PR title or hidden project name appeared in your text: rewrite `insights.json` and build again.
-2. `node scripts/render.mjs` (hero) and `node scripts/render.mjs --full` (whole page) screenshot it with local Chrome. Look at both. Every module renders, nothing overlaps, no text overflows. Fix `insights.json` when copy is the cause; report a template bug when it is not.
+1. `node scripts/build.mjs [--hide-titles] [--show-projects] [--no-agents]`. Exit code 2 lists private repo names, private PR titles or hidden project names that reached the page: rewrite `insights.json` and build again. A privacy warning lists plain words in your text that are also private repo names; reword any that refer to the repo.
+2. `node scripts/render.mjs` (hero), `node scripts/render.mjs --full` (whole page) and `node scripts/render.mjs --pdf` (`rewind.pdf`) render it with local Chrome. Look at both screenshots. Every module renders, nothing overlaps, no text overflows. Fix `insights.json` when copy is the cause; report a template bug when it is not.
 3. Open `rewind.html` for the user (`open` on macOS, `xdg-open` on Linux).
 
 ## 8. Video (when chosen)
@@ -66,4 +66,4 @@ Follow [`references/video.md`](references/video.md).
 
 ## 9. Report
 
-Reply with: the class line (e.g. *Wizard / Necromancer, level 24*), the hero screenshot inline, links to `rewind.html` (and `rewind.mp4`), and one cost line: PRs labelled by rules vs. model, batches dispatched, subagent tokens if your harness reported them. Mention the in-page buttons: the share card (1080×1920 PNG) and Save as PDF.
+Reply with: the class line (e.g. *Wizard / Monk, level 24*), the hero screenshot inline, links to `rewind.html`, `rewind.pdf` (and `rewind.mp4`), and one cost line: PRs labelled by rules vs. model, batches dispatched, subagent tokens if your harness reported them. Mention the share-card button on the page: it downloads a 1080×1920 PNG.
