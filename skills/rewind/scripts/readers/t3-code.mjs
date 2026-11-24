@@ -1,0 +1,60 @@
+// T3 Code: ~/.t3/userdata/statev2.sqlite. Each thread points at the native provider session it drives.
+import fs from "node:fs";
+import path from "node:path";
+import { DatabaseSync } from "node:sqlite";
+import { HOME, inWindow } from "../lib.mjs";
+
+const DB = path.join(process.env.T3_HOME ?? path.join(HOME, ".t3"), "userdata", "statev2.sqlite");
+const PROVIDER = { claudeAgent: "claude", codex: "codex", antigravity: "antigravity" };
+
+export const tool = "t3-code";
+
+function open() {
+  return fs.existsSync(DB) ? new DatabaseSync(DB, { readOnly: true }) : null;
+}
+
+export function detect() {
+  const db = open();
+  if (!db) return { tool, found: false, location: DB, files: 0 };
+  const { n } = db.prepare("select count(*) n from orchestration_v2_projection_threads where deleted_at is null").get();
+  db.close();
+  return { tool, found: n > 0, location: DB, files: n };
+}
+
+export function read(w) {
+  const db = open();
+  if (!db) return [];
+  const threads = db.prepare(`
+    select t.thread_id id, t.default_provider provider, t.created_at start, t.updated_at end_, p.workspace_root root,
+      json_extract(t.payload_json, '$.modelSelection.model') model
+    from orchestration_v2_projection_threads t
+    left join projection_projects p on p.project_id = t.project_id
+    where t.deleted_at is null`).all();
+  const natives = db.prepare(`
+    select thread_id id, json_extract(payload_json, '$.nativeThreadRef.nativeId') native
+    from orchestration_v2_projection_provider_threads`).all();
+  const turns = db.prepare(`
+    select thread_id id, count(*) n, max(completed_at) last,
+      sum(json_extract(payload_json, '$.tokenUsage.inputTokens')) input,
+      sum(json_extract(payload_json, '$.tokenUsage.cachedInputTokens')) cached,
+      sum(json_extract(payload_json, '$.tokenUsage.outputTokens')) output
+    from orchestration_v2_projection_provider_turns group by thread_id`).all();
+  const subagentIds = new Set(safe(() => db.prepare("select child_thread_id id from orchestration_v2_projection_subagents").all().map((r) => r.id), []));
+  db.close();
+  const nativeBy = Map.groupBy(natives, (r) => r.id);
+  const turnBy = new Map(turns.map((r) => [r.id, r]));
+  return threads.filter((t) => inWindow(t.start, w)).map((t) => {
+    const u = turnBy.get(t.id);
+    return {
+      tool, provider: PROVIDER[t.provider] ?? t.provider, nativeId: null, t3Id: t.id,
+      nativeIds: [...(nativeBy.get(t.id) ?? []).map((r) => r.native), t.id.match(/^import:\w+:(.+)$/)?.[1]].filter(Boolean),
+      imported: t.id.startsWith("import:"),
+      subagent: subagentIds.has(t.id), start: t.start, end: u?.last ?? t.end_, project: t.root ?? null, model: t.model ?? null,
+      prompts: u?.n ?? 0,
+      tokens: { input: (u?.input ?? 0) - (u?.cached ?? 0), output: u?.output ?? 0, cached: u?.cached ?? 0 },
+      via: "t3",
+    };
+  });
+}
+
+function safe(f, fallback) { try { return f(); } catch { return fallback; } }

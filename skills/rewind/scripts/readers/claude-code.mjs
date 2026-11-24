@@ -1,0 +1,53 @@
+// Claude Code: ~/.claude/projects/<project>/<sessionId>.jsonl, subagents in <sessionId>/subagents/*.jsonl
+import fs from "node:fs";
+import path from "node:path";
+import { HOME, jsonLines, walk, inWindow } from "../lib.mjs";
+
+const ROOT = process.env.CLAUDE_CONFIG_DIR ? path.join(process.env.CLAUDE_CONFIG_DIR, "projects") : path.join(HOME, ".claude", "projects");
+
+export const tool = "claude-code";
+
+export function detect() {
+  const files = walk(ROOT, (p) => p.endsWith(".jsonl"));
+  return { tool, found: files.length > 0, location: ROOT, files: files.length };
+}
+
+const isPrompt = (l) => {
+  if (l.type !== "user" || l.isMeta || l.isSidechain) return false;
+  const c = l.message?.content;
+  if (typeof c === "string") return !c.startsWith("<command-") && !c.startsWith("<local-command");
+  return Array.isArray(c) && c.some((b) => b.type === "text") && !c.some((b) => b.type === "tool_result");
+};
+
+export function read(w) {
+  const out = [];
+  for (const file of walk(ROOT, (p) => p.endsWith(".jsonl"))) {
+    if (fs.statSync(file).mtime < w.from) continue;
+    const subagent = file.includes(`${path.sep}subagents${path.sep}`);
+    let start, end, cwd, entrypoint, sessionId, prompts = 0;
+    const models = {}, seen = new Set();
+    const tokens = { input: 0, output: 0, cached: 0 };
+    for (const l of jsonLines(fs.readFileSync(file, "utf8"))) {
+      if (!l.timestamp) continue;
+      start ??= l.timestamp; end = l.timestamp;
+      cwd ??= l.cwd; entrypoint ??= l.entrypoint; sessionId ??= l.sessionId;
+      if (isPrompt(l)) prompts++;
+      const m = l.message;
+      if (l.type === "assistant" && m?.usage && !seen.has(m.id)) {
+        seen.add(m.id);
+        if (m.model && !m.model.startsWith("<")) models[m.model] = (models[m.model] || 0) + 1;
+        tokens.input += (m.usage.input_tokens || 0) + (m.usage.cache_creation_input_tokens || 0);
+        tokens.cached += m.usage.cache_read_input_tokens || 0;
+        tokens.output += m.usage.output_tokens || 0;
+      }
+    }
+    if (!inWindow(start, w)) continue;
+    out.push({
+      tool, provider: "claude", nativeId: subagent ? path.basename(file, ".jsonl") : sessionId ?? path.basename(file, ".jsonl"),
+      parentId: subagent ? sessionId : null, subagent, start, end, project: cwd ?? null,
+      model: Object.entries(models).sort((a, b) => b[1] - a[1])[0]?.[0] ?? null,
+      prompts, tokens, via: entrypoint === "sdk-ts" || entrypoint === "sdk-py" ? "sdk" : "cli",
+    });
+  }
+  return out;
+}
