@@ -112,6 +112,7 @@ if (errors.length) console.error(errors.join("\n"));
 
 writeJSON(path.join(dir, "rewind.json"), rewind);
 const tpl = fs.readFileSync(path.join(SKILL, "template", "rewind.html"), "utf8");
-const html = tpl.replace("__REWIND_JSON__", () => json.replace(/</g, "\\u003c"));
+const sprites = fs.readFileSync(path.join(SKILL, "template", "sprites.js"), "utf8").replace(/^export /gm, "");
+const html = tpl.replace("/*__SPRITES__*/", () => sprites).replace("__REWIND_JSON__", () => json.replace(/</g, "\\u003c"));
 fs.writeFileSync(path.join(dir, "rewind.html"), html);
 console.log(JSON.stringify({ wrote: [path.join(dir, "rewind.json"), path.join(dir, "rewind.html")], class: `${s.class.primary}/${s.class.secondary}`, modules: rewind.modules.map((m) => m.type), checkedSecrets: secrets.size }, null, 2));
