@@ -1,0 +1,358 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rewind</title>
+<style>
+:root {
+  --bg: #07070a; --ink: #f4f4f6; --dim: #8a8a96; --faint: #2a2a33; --line: #1a1a21;
+  --accent: #ff4fd8; --accent2: #c6ff3d;
+  --display: "SF Pro Display", "Inter Display", Inter, system-ui, -apple-system, sans-serif;
+  --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, monospace;
+}
+* { box-sizing: border-box; margin: 0; }
+html { background: var(--bg); color: var(--ink); font: 16px/1.5 var(--display); -webkit-font-smoothing: antialiased; }
+body { overflow-x: hidden; }
+body::after { /* film grain */
+  content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 50; opacity: .07; mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+.mono { font-family: var(--mono); }
+.wrap { max-width: 1280px; margin: 0 auto; padding: 0 clamp(20px, 4vw, 56px); }
+
+/* toolbar */
+.tools { position: fixed; top: 20px; right: 20px; z-index: 60; display: flex; gap: 8px; }
+.tools button { width: 40px; height: 40px; border-radius: 999px; border: 1px solid var(--faint); background: rgba(10,10,14,.7); color: var(--ink); backdrop-filter: blur(10px); cursor: pointer; display: grid; place-items: center; transition: border-color .2s, transform .2s; }
+.tools button:hover { border-color: var(--accent); transform: translateY(-1px); }
+.tools svg { width: 18px; height: 18px; }
+
+/* hero */
+.hero { position: relative; min-height: 100vh; display: flex; align-items: center; overflow: hidden; }
+#blob { position: absolute; inset: 0; width: 100%; height: 100%; }
+.hero::before { content: ""; position: absolute; inset: 0; background: radial-gradient(60% 60% at 70% 45%, color-mix(in srgb, var(--accent) 18%, transparent), transparent 70%); }
+.hero .wrap { position: relative; width: 100%; pointer-events: none; }
+.hero .wrap * { pointer-events: auto; }
+.kicker { font: 600 13px/1 var(--mono); letter-spacing: .28em; text-transform: uppercase; color: var(--dim); display: flex; gap: 14px; align-items: center; }
+.kicker b { color: var(--accent); font-weight: 600; }
+.cls { font-weight: 900; font-size: clamp(72px, 13vw, 200px); line-height: .82; letter-spacing: -.055em; margin: 28px 0 10px; text-transform: uppercase;
+  background: linear-gradient(180deg, var(--ink) 30%, color-mix(in srgb, var(--accent) 70%, var(--ink))); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.multi { font: 600 clamp(16px, 2vw, 22px)/1.2 var(--mono); color: var(--dim); display: flex; gap: 16px; align-items: baseline; flex-wrap: wrap; }
+.multi .lvl { color: var(--bg); background: var(--accent); padding: 4px 10px; border-radius: 4px; font-weight: 800; }
+.multi .sec { color: var(--accent2); }
+.epithet { font-size: clamp(22px, 2.6vw, 34px); font-weight: 700; letter-spacing: -.02em; max-width: 18ch; margin-top: 28px; line-height: 1.1; }
+.flavor { color: var(--dim); max-width: 46ch; margin-top: 14px; font-size: 17px; }
+.statbars { display: grid; grid-template-columns: repeat(3, minmax(0, 220px)); gap: 18px 36px; margin-top: 44px; }
+.stat .top { display: flex; justify-content: space-between; font: 700 13px/1 var(--mono); letter-spacing: .12em; }
+.stat .top span:last-child { color: var(--accent); }
+.stat .bar { display: grid; grid-template-columns: repeat(20, 1fr); gap: 3px; margin: 8px 0 6px; }
+.stat .bar i { height: 10px; background: var(--faint); border-radius: 1px; transform: scaleY(.6); transition: background .4s, transform .4s; }
+.stat .bar i.on { background: var(--accent); transform: none; box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 50%, transparent); }
+.stat .raw { font: 12px/1.2 var(--mono); color: var(--dim); }
+.scroll { position: absolute; bottom: 28px; left: 50%; transform: translateX(-50%); font: 11px var(--mono); letter-spacing: .3em; color: var(--dim); animation: bob 2s ease-in-out infinite; }
+@keyframes bob { 50% { transform: translate(-50%, 6px); } }
+
+/* sections */
+section.block { padding: 96px 0; border-top: 1px solid var(--line); }
+.sh { display: flex; align-items: baseline; justify-content: space-between; gap: 20px; margin-bottom: 40px; }
+.sh h2 { font-size: clamp(28px, 4vw, 52px); font-weight: 900; letter-spacing: -.04em; line-height: 1; }
+.sh .idx { font: 600 12px var(--mono); letter-spacing: .25em; color: var(--accent); text-transform: uppercase; }
+.sh p { color: var(--dim); max-width: 52ch; }
+
+.numbers { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); border-top: 1px solid var(--line); border-left: 1px solid var(--line); }
+.num { padding: 28px 24px 26px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.num .v { font: 800 clamp(36px, 4vw, 56px)/1 var(--mono); letter-spacing: -.05em; font-variant-numeric: tabular-nums; }
+.num .l { margin-top: 12px; font: 600 12px var(--mono); letter-spacing: .2em; text-transform: uppercase; color: var(--dim); }
+.num .s { margin-top: 4px; font: 12px var(--mono); color: var(--accent); }
+
+.heat { display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, 1fr); gap: 3px; overflow-x: auto; padding-bottom: 8px; }
+.heat i { width: 100%; min-width: 9px; aspect-ratio: 1; border-radius: 2px; background: #121218; }
+.heat i[data-l="1"] { background: color-mix(in srgb, var(--accent) 25%, #121218); }
+.heat i[data-l="2"] { background: color-mix(in srgb, var(--accent) 50%, #121218); }
+.heat i[data-l="3"] { background: color-mix(in srgb, var(--accent) 78%, #121218); }
+.heat i[data-l="4"] { background: var(--accent); box-shadow: 0 0 8px color-mix(in srgb, var(--accent) 60%, transparent); }
+.heat i.future { background: transparent; outline: 1px dashed #18181f; outline-offset: -1px; }
+.heatfoot { display: flex; justify-content: space-between; margin-top: 14px; font: 12px var(--mono); color: var(--dim); }
+
+.mods { display: grid; grid-template-columns: repeat(12, 1fr); gap: 0; border-top: 1px solid var(--line); }
+.mod { grid-column: span 6; padding: 40px 32px 44px 0; border-bottom: 1px solid var(--line); }
+.mod.left { border-right: 1px solid var(--line); }
+.mod.right { padding-left: 32px; padding-right: 0; }
+.mod.wide { grid-column: span 12; border-right: 0; padding-left: 0; padding-right: 0; }
+.mod .idx { font: 600 12px var(--mono); letter-spacing: .25em; color: var(--accent); text-transform: uppercase; }
+.mod h3 { font-size: 30px; font-weight: 900; letter-spacing: -.03em; line-height: 1.05; margin: 10px 0 22px; max-width: 24ch; }
+.big { font: 800 clamp(64px, 8vw, 120px)/.9 var(--mono); letter-spacing: -.06em; color: var(--accent); }
+.note { color: var(--dim); margin-top: 12px; max-width: 46ch; }
+.kv { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 20px; margin-top: 8px; }
+.kv .v { font: 800 32px/1 var(--mono); letter-spacing: -.04em; }
+.kv .l { font: 11px var(--mono); letter-spacing: .18em; text-transform: uppercase; color: var(--dim); margin-top: 6px; }
+.bars { display: flex; align-items: flex-end; gap: 4px; height: 140px; margin-top: 10px; }
+.bars div { flex: 1; background: var(--faint); border-radius: 2px 2px 0 0; position: relative; min-height: 2px; }
+.bars div.hot { background: var(--accent); }
+.bars div b { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); font: 10px var(--mono); color: var(--dim); margin-top: 6px; font-weight: 400; }
+.bars.pair > div { background: none; display: flex; align-items: flex-end; gap: 2px; height: 100%; }
+.bars.pair > div i { flex: 1; background: var(--faint); border-radius: 2px 2px 0 0; min-height: 2px; }
+.bars.pair > div i:first-child { background: color-mix(in srgb, var(--accent) 55%, var(--faint)); }
+.bars.pair > div.hot i:first-child { background: var(--accent); }
+.bars.pair > div i + i { background: var(--accent2); opacity: .85; }
+.split { display: flex; height: 14px; border-radius: 3px; overflow: hidden; margin: 14px 0 10px; gap: 2px; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font: 12px var(--mono); color: var(--dim); }
+.legend span::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 6px; background: var(--c); }
+.rows { display: grid; gap: 10px; }
+.row { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: center; font: 14px var(--mono); }
+.row .track { grid-column: 1 / -1; height: 4px; background: var(--faint); border-radius: 2px; overflow: hidden; }
+.row .track i { display: block; height: 100%; background: var(--accent); }
+.row .muted { color: var(--dim); }
+.rec { display: grid; grid-template-columns: repeat(2, 1fr); gap: 28px 32px; }
+.rec .k { font: 11px var(--mono); letter-spacing: .2em; text-transform: uppercase; color: var(--accent); }
+.rec .t { font-weight: 700; font-size: 18px; line-height: 1.25; margin: 6px 0 4px; }
+.rec .t a { color: inherit; text-decoration: none; border-bottom: 1px solid var(--faint); }
+.rec .t a:hover { border-color: var(--accent); }
+.rec .m { font: 12px var(--mono); color: var(--dim); }
+.twists { counter-reset: t; display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; }
+.twists p { counter-increment: t; font-size: 19px; line-height: 1.35; font-weight: 600; }
+.twists p::before { content: "0" counter(t); display: block; font: 700 13px var(--mono); color: var(--accent); margin-bottom: 10px; letter-spacing: .2em; }
+.nemesis { font: 700 clamp(18px, 2.4vw, 28px)/1.2 var(--mono); word-break: break-all; color: var(--ink); }
+
+footer { padding: 64px 0 80px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap; font: 12px var(--mono); color: var(--dim); letter-spacing: .08em; }
+footer b { color: var(--ink); font-weight: 600; }
+
+.reveal { opacity: 0; transform: translateY(24px); transition: opacity .8s cubic-bezier(.2,.7,.2,1), transform .8s cubic-bezier(.2,.7,.2,1); }
+.reveal.in { opacity: 1; transform: none; }
+
+@media (max-width: 860px) {
+  .statbars { grid-template-columns: repeat(2, 1fr); }
+  .mod, .mod.wide { grid-column: span 12; border-right: 0 !important; padding-left: 0 !important; padding-right: 0 !important; }
+  .twists, .rec { grid-template-columns: 1fr; }
+}
+@media print {
+  .tools, .scroll { display: none; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .reveal { opacity: 1; transform: none; }
+  .hero { min-height: auto; padding: 80px 0; }
+  section.block { break-inside: avoid; }
+}
+</style>
+</head>
+<body>
+<div class="tools">
+  <button id="dl-card" title="Download share card (PNG)" aria-label="Download share card"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0-4-4m4 4 4-4M5 21h14"/></svg></button>
+  <button id="dl-pdf" title="Save as PDF" aria-label="Save as PDF"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6M6 18H4a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-2M6 14h12v7H6z"/></svg></button>
+</div>
+
+<header class="hero">
+  <canvas id="blob"></canvas>
+  <div class="wrap">
+    <div class="kicker"><b>Rewind <span data-k="year"></span></b><span data-k="login"></span><span data-k="span"></span></div>
+    <h1 class="cls" data-k="class"></h1>
+    <div class="multi"><span class="lvl" data-k="level"></span><span>multiclass</span><span class="sec" data-k="secondary"></span></div>
+    <p class="epithet" data-k="epithet"></p>
+    <p class="flavor" data-k="flavor"></p>
+    <div class="statbars" id="stats"></div>
+  </div>
+  <div class="scroll">SCROLL</div>
+</header>
+
+<main class="wrap">
+  <section class="block reveal">
+    <div class="sh"><h2>The year in numbers</h2><span class="idx">01 / Totals</span></div>
+    <div class="numbers" id="numbers"></div>
+  </section>
+  <section class="block reveal">
+    <div class="sh"><h2>Every day you showed up</h2><span class="idx">02 / Activity</span></div>
+    <div class="heat" id="heat"></div>
+    <div class="heatfoot"><span id="heatnote"></span><span id="heatspan"></span></div>
+  </section>
+  <section class="block reveal" id="modsblock">
+    <div class="sh"><h2>Highlights</h2><span class="idx">03 / Highlights</span></div>
+    <div class="mods" id="mods"></div>
+  </section>
+  <footer><span><b>Rewind</b> · <span data-k="span"></span></span><span id="sources"></span><span>Private repositories appear as counts only.</span></footer>
+</main>
+
+<script id="rewind-data" type="application/json">__REWIND_JSON__</script>
+<script>
+const R = JSON.parse(document.getElementById("rewind-data").textContent);
+const $ = (s, el = document) => el.querySelector(s);
+const h = (tag, attrs = {}, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(attrs)) k === "style" ? e.setAttribute("style", v) : k.startsWith("data-") ? e.setAttribute(k, v) : (e[k] = v); for (const c of kids.flat()) if (c != null) e.append(c); return e; };
+const fmt = (n) => n >= 1e9 ? (n / 1e9).toFixed(1) + "B" : n >= 1e6 ? (n / 1e6).toFixed(1) + "M" : n >= 1e4 ? (n / 1e3).toFixed(1) + "k" : Number(n).toLocaleString("en");
+const P = R.hero.primary, S = R.hero.secondary;
+document.documentElement.style.setProperty("--accent", P.accent);
+document.documentElement.style.setProperty("--accent2", S.accent);
+document.title = `Rewind ${R.meta.year} · ${R.meta.login} · ${P.name}`;
+const dfmt = (iso) => new Date(iso).toLocaleDateString("en", { month: "short", day: "numeric" });
+const span = `${dfmt(R.meta.from)} – ${dfmt(R.meta.to)} ${R.meta.year}`;
+const text = { year: R.meta.year, login: "@" + R.meta.login, span, class: P.name, secondary: S.glyph + " " + S.name, level: "LVL " + R.hero.level, epithet: R.hero.epithet, flavor: R.hero.flavor ?? P.tagline };
+document.querySelectorAll("[data-k]").forEach((el) => (el.textContent = text[el.dataset.k] ?? ""));
+
+// Stat bars
+for (const [k, s] of Object.entries(R.hero.stats)) {
+  $("#stats").append(h("div", { className: "stat" },
+    h("div", { className: "top" }, h("span", {}, k), h("span", {}, String(s.value))),
+    h("div", { className: "bar" }, Array.from({ length: 20 }, (_, i) => h("i", { className: i < s.value ? "on" : "" }))),
+    h("div", { className: "raw" }, `${s.raw ?? "–"} ${s.label}`)));
+}
+
+// Numbers with count-up
+for (const n of R.numbers) {
+  $("#numbers").append(h("div", { className: "num" }, h("div", { className: "v", "data-to": n.value }, "0"), h("div", { className: "l" }, n.label), n.sub ? h("div", { className: "s" }, n.sub) : null));
+}
+const countUp = (el) => { const to = +el.dataset.to, t0 = performance.now(); const tick = (t) => { const p = Math.min(1, (t - t0) / 1400), e = 1 - Math.pow(1 - p, 4); el.textContent = fmt(Math.round(to * e)); if (p < 1) requestAnimationFrame(tick); }; requestAnimationFrame(tick); };
+
+// Heatmap: full calendar year, Sunday-first columns
+{
+  const y = R.meta.year, start = new Date(Date.UTC(y, 0, 1)), end = new Date(Date.UTC(y, 11, 31));
+  const today = R.meta.to.slice(0, 10);
+  const pad = start.getUTCDay();
+  for (let i = 0; i < pad; i++) $("#heat").append(h("i", { style: "visibility:hidden" }));
+  let active = 0;
+  for (let d = new Date(start); d <= end; d.setUTCDate(d.getUTCDate() + 1)) {
+    const k = d.toISOString().slice(0, 10), v = R.heatmap.days[k];
+    if (v?.l) active++;
+    $("#heat").append(h("i", { className: k > today ? "future" : "", "data-l": String(v?.l ?? 0), title: `${k}: ${v?.gh ?? 0} contributions${R.meta.agents ? `, ${v?.a ?? 0} agent sessions` : ""}` }));
+  }
+  const st = R.heatmap.streak;
+  $("#heatnote").textContent = `${active} active days · longest streak ${st.length} days`;
+  $("#heatspan").textContent = st.length ? `${dfmt(st.start)} → ${dfmt(st.end)}` : "";
+}
+
+// Modules
+const PALETTE = [P.accent, S.accent, "#f4f4f6", "#8a8a96", "#4a4a55", "#2a2a33"];
+const MONTHS = ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"];
+const RENDER = {
+  selfFix: (d) => ({ idx: "Own goals", title: "Fixed your own work", body: [
+    h("div", { className: "big" }, Math.round(d.rate * 100) + "%"),
+    h("p", { className: "note" }, `${d.count} fix PRs touched files from one of your own PRs merged in the 7 days before.${d.fastestHours != null ? ` Fastest follow-up: ${d.fastestHours < 1 ? "under an hour" : d.fastestHours + "h"}.` : ""}`)] }),
+  records: (d) => ({ idx: "Records", title: "Hall of fame", wide: true, body: [h("div", { className: "rec" }, Object.entries({ biggest: "Biggest PR", mostDiscussed: "Most discussed", longestOpen: "Longest road to merge", biggestBurial: "Biggest burial" }).filter(([k]) => d[k]).map(([k, label]) => {
+    const r = d[k];
+    const name = r.private ? "A PR in a private repo" : r.title ? h("a", { href: r.url, target: "_blank" }, r.title) : `${r.repo}#${r.number}`;
+    const meta = [`+${fmt(r.additions)} / −${fmt(r.deletions)}`, `${r.comments} comments`, r.days != null ? `${r.days}d to merge` : null, !r.private && r.title ? `${r.repo}#${r.number}` : null].filter(Boolean).join(" · ");
+    return h("div", {}, h("div", { className: "k" }, label), h("div", { className: "t" }, name), h("div", { className: "m" }, meta));
+  }))] }),
+  repos: (d) => { const max = Math.max(...d.map((r) => r.count)); return { idx: "Territory", title: "Where you spent the year", body: [h("div", { className: "rows" }, d.slice(0, 8).map((r) => h("div", { className: "row" }, h("span", { className: r.private ? "muted" : "" }, r.label), h("span", {}, r.count), h("div", { className: "track" }, h("i", { style: `width:${(r.count / max) * 100}%` })))))] }; },
+  timeline: (d) => { const y = R.meta.year; const ks = Array.from({ length: 12 }, (_, i) => `${y}-${String(i + 1).padStart(2, "0")}`); const max = Math.max(1, ...ks.map((k) => d.prs[k] || 0)); const amax = Math.max(1, ...ks.map((k) => d.agents?.[k] || 0)); const top = ks.reduce((a, k) => ((d.prs[k] || 0) > (d.prs[a] || 0) ? k : a), ks[0]);
+    return { idx: "Timeline", title: "Month by month", body: [h("div", { className: "bars pair" }, ks.map((k, i) => h("div", { className: k === top ? "hot" : "", title: `${k}: ${d.prs[k] || 0} PRs${d.agents ? `, ${d.agents[k] || 0} agent sessions` : ""}` }, h("i", { style: `height:${((d.prs[k] || 0) / max) * 100}%` }), d.agents ? h("i", { style: `height:${((d.agents[k] || 0) / amax) * 100}%` }) : null, h("b", {}, MONTHS[i])))), h("div", { className: "legend", style: "margin-top:28px" }, h("span", { style: `--c:${P.accent}` }, "PRs opened"), d.agents ? h("span", { style: `--c:${S.accent}` }, "agent sessions") : null)] }; },
+  clock: (d) => { const series = d.prByHour.map((v, i) => v + (d.agentByHour?.[i] || 0)); const max = Math.max(1, ...series); const peak = series.indexOf(Math.max(...series));
+    return { idx: "Clock", title: `Peak hour: ${String(peak).padStart(2, "0")}:00`, body: [h("div", { className: "bars" }, series.map((v, i) => h("div", { className: i === peak ? "hot" : "", style: `height:${(v / max) * 100}%` }, i % 6 === 0 ? h("b", {}, String(i).padStart(2, "0")) : null))), h("div", { className: "kv", style: "margin-top:36px" }, h("div", {}, h("div", { className: "v" }, d.lateNightMerges), h("div", { className: "l" }, "merges after 22:00")), h("div", {}, h("div", { className: "v" }, d.weekendMerges), h("div", { className: "l" }, "weekend merges")))] }; },
+  categories: (d) => { const e = Object.entries(d).sort((a, b) => b[1] - a[1]); const tot = e.reduce((a, [, v]) => a + v, 0); const col = (i) => i < 2 ? PALETTE[i] : `color-mix(in srgb, ${P.accent} ${Math.max(12, 70 - i * 9)}%, #2a2a33)`;
+    return { idx: "Loadout", title: "What your PRs were", body: [h("div", { className: "split" }, e.map(([k, v], i) => h("i", { style: `flex:${v};background:${col(i)}`, title: `${k}: ${v}` }))), h("div", { className: "legend" }, e.map(([k, v], i) => h("span", { style: `--c:${col(i)}` }, `${k} ${Math.round((v / tot) * 100)}%`)))] }; },
+  nemesis: (d) => ({ idx: "Nemesis", title: "The file you could not leave alone", body: d.private ? [h("div", { className: "big" }, d.touches + "×"), h("p", { className: "note" }, "A file in a private repo, touched by this many of your PRs.")] : [h("div", { className: "nemesis" }, d.file), h("p", { className: "note" }, `${d.repo} · touched by ${d.touches} of your PRs`)] }),
+  agents: (d) => { const prov = Object.entries(d.byProvider).sort((a, b) => b[1] - a[1]); const tot = prov.reduce((a, [, v]) => a + v, 0);
+    return { idx: "Party", title: "Your agent party", wide: true, body: [
+      h("div", { className: "kv" }, [["sessions", d.totals.sessions], ["prompts", d.totals.prompts], ["tokens", d.totals.tokens.total], ["subagents spawned", d.totals.subagents], ["agent hours", d.totals.hours], ["active days", d.totals.activeDays]].map(([l, v]) => h("div", {}, h("div", { className: "v" }, fmt(v)), h("div", { className: "l" }, l)))),
+      h("div", { className: "split", style: "margin-top:32px" }, prov.map(([k, v], i) => h("i", { style: `flex:${v};background:${PALETTE[i]}` }))),
+      h("div", { className: "legend" }, prov.map(([k, v], i) => h("span", { style: `--c:${PALETTE[i]}` }, `${k} ${Math.round((v / tot) * 100)}%`)), Object.entries(d.bySurface).map(([k, v]) => h("span", { style: "--c:transparent" }, `via ${k}: ${v}`))),
+      d.longestSession ? h("p", { className: "note" }, `Longest session: ${Math.round(d.longestSession.minutes / 6) / 10}h of active work with ${d.longestSession.provider}. Top model: ${d.byModel[0]?.key ?? "–"}.`) : null] }; },
+  plotTwists: (d, m) => ({ idx: "Plot twists", title: "Things nobody saw coming", wide: true, body: [h("div", { className: "twists" }, (m.items ?? []).map((t) => h("p", {}, t)))] }),
+  custom: (d, m) => ({ idx: "Bonus", title: m.title ?? "", body: [m.value ? h("div", { className: "big" }, m.value) : null, m.text ? h("p", { className: "note" }, m.text) : null] }),
+};
+let side = "left";
+R.modules.forEach((m, i) => {
+  const r = RENDER[m.type]?.(m.data, m); if (!r) return;
+  const next = R.modules[i + 1];
+  // A half-width module with no half-width partner after it stretches to full width.
+  const wide = r.wide || (side === "left" && (!next || RENDER[next.type]?.(next.data, next)?.wide));
+  const cls = wide ? "wide" : side;
+  side = wide || side === "right" ? "left" : "right";
+  $("#mods").append(h("div", { className: "mod " + cls }, h("div", { className: "idx" }, r.idx), h("h3", {}, m.headline ?? r.title), r.body));
+});
+if (!R.modules.length) $("#modsblock").remove();
+$("#sources").textContent = "Sources: " + R.meta.sources.join(", ");
+
+const io = new IntersectionObserver((es) => es.forEach((e) => { if (!e.isIntersecting) return; e.target.classList.add("in"); e.target.querySelectorAll("[data-to]").forEach(countUp); io.unobserve(e.target); }), { threshold: 0.15 });
+document.querySelectorAll(".reveal").forEach((el) => io.observe(el));
+if (matchMedia("print").matches || new URLSearchParams(location.search).has("static")) document.querySelectorAll(".reveal").forEach((el) => { el.classList.add("in"); el.querySelectorAll("[data-to]").forEach((n) => (n.textContent = fmt(+n.dataset.to))); });
+
+// ---------- Hero blob: raymarched noise-displaced sphere, tinted by class ----------
+const FRAG = `precision highp float;
+uniform vec2 uRes; uniform float uTime; uniform vec2 uMouse; uniform vec3 uA; uniform vec3 uB; uniform float uSpike, uFreq, uOff, uScale;
+vec3 mod289(vec3 x){return x-floor(x*(1./289.))*289.;} vec4 mod289(vec4 x){return x-floor(x*(1./289.))*289.;}
+vec4 perm(vec4 x){return mod289(((x*34.)+1.)*x);} vec4 tis(vec4 r){return 1.79284291400159-.85373472095314*r;}
+float snoise(vec3 v){const vec2 C=vec2(1./6.,1./3.);const vec4 D=vec4(0.,.5,1.,2.);vec3 i=floor(v+dot(v,C.yyy));vec3 x0=v-i+dot(i,C.xxx);vec3 g=step(x0.yzx,x0.xyz);vec3 l=1.-g;vec3 i1=min(g.xyz,l.zxy);vec3 i2=max(g.xyz,l.zxy);vec3 x1=x0-i1+C.xxx;vec3 x2=x0-i2+C.yyy;vec3 x3=x0-D.yyy;i=mod289(i);vec4 p=perm(perm(perm(i.z+vec4(0.,i1.z,i2.z,1.))+i.y+vec4(0.,i1.y,i2.y,1.))+i.x+vec4(0.,i1.x,i2.x,1.));float n_=.142857142857;vec3 ns=n_*D.wyz-D.xzx;vec4 j=p-49.*floor(p*ns.z*ns.z);vec4 x_=floor(j*ns.z);vec4 y_=floor(j-7.*x_);vec4 x=x_*ns.x+ns.yyyy;vec4 y=y_*ns.x+ns.yyyy;vec4 h=1.-abs(x)-abs(y);vec4 b0=vec4(x.xy,y.xy);vec4 b1=vec4(x.zw,y.zw);vec4 s0=floor(b0)*2.+1.;vec4 s1=floor(b1)*2.+1.;vec4 sh=-step(h,vec4(0.));vec4 a0=b0.xzyw+s0.xzyw*sh.xxyy;vec4 a1=b1.xzyw+s1.xzyw*sh.zzww;vec3 p0=vec3(a0.xy,h.x);vec3 p1=vec3(a0.zw,h.y);vec3 p2=vec3(a1.xy,h.z);vec3 p3=vec3(a1.zw,h.w);vec4 norm=tis(vec4(dot(p0,p0),dot(p1,p1),dot(p2,p2),dot(p3,p3)));p0*=norm.x;p1*=norm.y;p2*=norm.z;p3*=norm.w;vec4 m=max(.6-vec4(dot(x0,x0),dot(x1,x1),dot(x2,x2),dot(x3,x3)),0.);m=m*m;return 42.*dot(m*m,vec4(dot(p0,x0),dot(p1,x1),dot(p2,x2),dot(p3,x3)));}
+mat2 rot(float a){float c=cos(a),s=sin(a);return mat2(c,-s,s,c);}
+float map(vec3 p){
+  p.xz*=rot(uTime*.15+uMouse.x*.9); p.yz*=rot(uMouse.y*.6);
+  float n=snoise(p*uFreq+vec3(0.,0.,uTime*.35));
+  float n2=snoise(p*uFreq*2.7-vec3(uTime*.2))*.35;
+  return (length(p)-1.-uSpike*(n+n2))*.55;
+}
+vec3 nrm(vec3 p){vec2 e=vec2(.002,0.);return normalize(vec3(map(p+e.xyy)-map(p-e.xyy),map(p+e.yxy)-map(p-e.yxy),map(p+e.yyx)-map(p-e.yyx)));}
+void main(){
+  vec2 uv=(gl_FragCoord.xy-.5*uRes)/uRes.y; uv.x-=uOff; uv/=uScale;
+  vec3 ro=vec3(0.,0.,3.4), rd=normalize(vec3(uv,-1.6));
+  float t=0.; float hit=0.; float glow=0.;
+  for(int i=0;i<90;i++){vec3 p=ro+rd*t; float d=map(p); glow+=.012/(.02+abs(d)); if(d<.001){hit=1.;break;} t+=d; if(t>7.)break;}
+  vec3 col=vec3(0.); float alpha=0.;
+  if(hit>0.){
+    vec3 p=ro+rd*t, n=nrm(p), l=normalize(vec3(.6,.8,.9));
+    float fres=pow(1.-max(dot(n,-rd),0.),2.6);
+    float irid=.5+.5*sin(dot(n,vec3(2.1,1.3,.7))*3.+uTime*.6);
+    vec3 base=uA*(.06+.5*max(dot(n,l),0.));
+    float band=smoothstep(.82,1.,irid);
+    float spec=pow(max(dot(reflect(-l,n),-rd),0.),48.);
+    col=base+fres*mix(mix(uA,vec3(1.),.3),uB,band)*1.25+spec*.85;
+    alpha=1.;
+  }
+  col+=uA*glow*.010; alpha=max(alpha,clamp(glow*.012,0.,.6));
+  gl_FragColor=vec4(col,alpha);
+}`;
+function blob(canvas, theme, opts = {}) {
+  const gl = canvas.getContext("webgl", { premultipliedAlpha: false, preserveDrawingBuffer: true, antialias: true });
+  if (!gl) return null;
+  const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
+  const pr = gl.createProgram();
+  gl.attachShader(pr, sh(gl.VERTEX_SHADER, "attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}"));
+  gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FRAG));
+  gl.linkProgram(pr); gl.useProgram(pr);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+  const loc = gl.getAttribLocation(pr, "p"); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+  const U = (n) => gl.getUniformLocation(pr, n);
+  const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+  gl.uniform3fv(U("uA"), rgb(theme.primary.accent)); gl.uniform3fv(U("uB"), rgb(theme.secondary.accent));
+  gl.uniform1f(U("uSpike"), theme.primary.blob.spike); gl.uniform1f(U("uFreq"), theme.primary.blob.freq);
+  gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+  const mouse = [0, 0], target = [0, 0];
+  addEventListener("pointermove", (e) => { target[0] = (e.clientX / innerWidth - .5) * 2; target[1] = (e.clientY / innerHeight - .5) * 2; });
+  const speed = theme.primary.blob.speed;
+  function frame(tsec) {
+    const dpr = Math.min(devicePixelRatio || 1, 1.5);
+    const w = Math.round(canvas.clientWidth * dpr), hgt = Math.round(canvas.clientHeight * dpr);
+    if (canvas.width !== w || canvas.height !== hgt) { canvas.width = w; canvas.height = hgt; }
+    gl.viewport(0, 0, w, hgt);
+    mouse[0] += (target[0] - mouse[0]) * .05; mouse[1] += (target[1] - mouse[1]) * .05;
+    const wide = w / hgt > 1.1;
+    gl.uniform2f(U("uRes"), w, hgt); gl.uniform1f(U("uTime"), tsec * speed); gl.uniform2f(U("uMouse"), mouse[0], mouse[1]);
+    gl.uniform1f(U("uOff"), opts.offset ?? (wide ? .5 : 0)); gl.uniform1f(U("uScale"), opts.scale ?? (wide ? .68 : .55));
+    gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
+  if (opts.manual) return frame;
+  const loop = (t) => { frame(t / 1000); requestAnimationFrame(loop); };
+  requestAnimationFrame(loop);
+  return frame;
+}
+window.__rewindBlob = blob; window.__rewindFrag = FRAG;
+try { blob($("#blob"), R.hero); } catch (e) { console.warn("blob disabled", e); }
+
+// ---------- Share card (1080x1920), drawn on a 2D canvas so it needs no libraries ----------
+$("#dl-pdf").onclick = () => print();
+$("#dl-card").onclick = () => {
+  const W = 1080, H = 1920, c = h("canvas", { width: W, height: H }), x = c.getContext("2d");
+  x.fillStyle = "#07070a"; x.fillRect(0, 0, W, H);
+  const g = x.createRadialGradient(W / 2, 640, 0, W / 2, 640, 900); g.addColorStop(0, P.accent + "40"); g.addColorStop(1, "transparent"); x.fillStyle = g; x.fillRect(0, 0, W, H);
+  const off = h("canvas", { width: 1080, height: 1080 }); off.style.cssText = "position:fixed;left:-9999px;width:1080px;height:1080px"; document.body.append(off);
+  const f = blob(off, R.hero, { manual: true, offset: 0, scale: .95 }); if (f) { f(performance.now() / 1000); x.drawImage(off, 0, 140, 1080, 1080); } off.remove();
+  const mono = 'ui-monospace, "SF Mono", Menlo, monospace', disp = getComputedStyle(document.documentElement).getPropertyValue("--display");
+  x.fillStyle = P.accent; x.font = `600 30px ${mono}`; x.fillText(`REWIND ${R.meta.year}`, 80, 120);
+  x.fillStyle = "#8a8a96"; x.textAlign = "right"; x.fillText("@" + R.meta.login, W - 80, 120); x.textAlign = "left";
+  x.fillStyle = "#f4f4f6"; let size = 200; x.font = `900 ${size}px ${disp}`; while (x.measureText(P.name.toUpperCase()).width > W - 160) x.font = `900 ${(size -= 8)}px ${disp}`;
+  x.fillText(P.name.toUpperCase(), 80, 1290);
+  x.font = `600 34px ${mono}`; x.fillStyle = P.accent; x.fillText(`LVL ${R.hero.level}`, 80, 1360); x.fillStyle = S.accent; x.fillText(`+ ${S.name}`, 300, 1360);
+  const nums = R.numbers.slice(0, 4);
+  nums.forEach((n, i) => { const cx = 80 + (i % 2) * 480, cy = 1480 + Math.floor(i / 2) * 170; x.fillStyle = "#f4f4f6"; x.font = `800 84px ${mono}`; x.fillText(fmt(n.value), cx, cy); x.fillStyle = "#8a8a96"; x.font = `500 24px ${mono}`; x.fillText(n.label.toUpperCase(), cx, cy + 44); });
+  x.fillStyle = "#8a8a96"; x.font = `500 24px ${mono}`; x.fillText(span, 80, H - 70);
+  const a = h("a", { download: `rewind-${R.meta.year}-${R.meta.login}.png`, href: c.toDataURL("image/png") }); a.click();
+};
+</script>
+</body>
+</html>

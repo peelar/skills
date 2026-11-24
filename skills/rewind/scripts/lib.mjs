@@ -66,6 +66,13 @@ export function version(bin, flag = "--version") {
   try { return execFileSync(bin, [flag], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).split("\n")[0].trim(); } catch { return null; }
 }
 
+/** Minutes of active work: sum of gaps between events, ignoring idle gaps longer than `idle` minutes. */
+export function activeMinutes(stamps, idle = 30) {
+  let ms = 0;
+  for (let i = 1; i < stamps.length; i++) { const d = Date.parse(stamps[i]) - Date.parse(stamps[i - 1]); if (d > 0 && d <= idle * 60000) ms += d; }
+  return Math.round(ms / 60000);
+}
+
 export const dayKey = (iso) => iso.slice(0, 10);
 export const sum = (xs, f = (x) => x) => xs.reduce((a, x) => a + (f(x) || 0), 0);
 

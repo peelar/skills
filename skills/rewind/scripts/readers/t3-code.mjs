@@ -35,6 +35,7 @@ export function read(w) {
     from orchestration_v2_projection_provider_threads`).all();
   const turns = db.prepare(`
     select thread_id id, count(*) n, max(completed_at) last,
+      sum(min(max((julianday(completed_at) - julianday(started_at)) * 1440, 0), 240)) active,
       sum(json_extract(payload_json, '$.tokenUsage.inputTokens')) input,
       sum(json_extract(payload_json, '$.tokenUsage.cachedInputTokens')) cached,
       sum(json_extract(payload_json, '$.tokenUsage.outputTokens')) output
@@ -50,7 +51,7 @@ export function read(w) {
       nativeIds: [...(nativeBy.get(t.id) ?? []).map((r) => r.native), t.id.match(/^import:\w+:(.+)$/)?.[1]].filter(Boolean),
       imported: t.id.startsWith("import:"),
       subagent: subagentIds.has(t.id), start: t.start, end: u?.last ?? t.end_, project: t.root ?? null, model: t.model ?? null,
-      prompts: u?.n ?? 0,
+      prompts: u?.n ?? 0, activeMin: Math.round(u?.active ?? 0),
       tokens: { input: (u?.input ?? 0) - (u?.cached ?? 0), output: u?.output ?? 0, cached: u?.cached ?? 0 },
       via: "t3",
     };

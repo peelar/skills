@@ -1,7 +1,7 @@
 // Claude Code: ~/.claude/projects/<project>/<sessionId>.jsonl, subagents in <sessionId>/subagents/*.jsonl
 import fs from "node:fs";
 import path from "node:path";
-import { HOME, jsonLines, walk, inWindow } from "../lib.mjs";
+import { HOME, jsonLines, walk, inWindow, activeMinutes } from "../lib.mjs";
 
 const ROOT = process.env.CLAUDE_CONFIG_DIR ? path.join(process.env.CLAUDE_CONFIG_DIR, "projects") : path.join(HOME, ".claude", "projects");
 
@@ -25,11 +25,12 @@ export function read(w) {
     if (fs.statSync(file).mtime < w.from) continue;
     const subagent = file.includes(`${path.sep}subagents${path.sep}`);
     let start, end, cwd, entrypoint, sessionId, prompts = 0;
+    const stamps = [];
     const models = {}, seen = new Set();
     const tokens = { input: 0, output: 0, cached: 0 };
     for (const l of jsonLines(fs.readFileSync(file, "utf8"))) {
       if (!l.timestamp) continue;
-      start ??= l.timestamp; end = l.timestamp;
+      start ??= l.timestamp; end = l.timestamp; stamps.push(l.timestamp);
       cwd ??= l.cwd; entrypoint ??= l.entrypoint; sessionId ??= l.sessionId;
       if (isPrompt(l)) prompts++;
       const m = l.message;
@@ -46,7 +47,7 @@ export function read(w) {
       tool, provider: "claude", nativeId: subagent ? path.basename(file, ".jsonl") : sessionId ?? path.basename(file, ".jsonl"),
       parentId: subagent ? sessionId : null, subagent, start, end, project: cwd ?? null,
       model: Object.entries(models).sort((a, b) => b[1] - a[1])[0]?.[0] ?? null,
-      prompts, tokens, via: entrypoint === "sdk-ts" || entrypoint === "sdk-py" ? "sdk" : "cli",
+      prompts, tokens, activeMin: activeMinutes(stamps), via: entrypoint === "sdk-ts" || entrypoint === "sdk-py" ? "sdk" : "cli",
     });
   }
   return out;

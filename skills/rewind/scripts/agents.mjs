@@ -32,7 +32,7 @@ for (const s of raw) {
 for (const s of sessions) {
   s.surface ??= s.via === "sdk" ? "sdk" : "cli";
   const ms = Date.parse(s.end) - Date.parse(s.start);
-  s.durationMin = Math.max(0, Math.round(ms / 60000));
+  s.durationMin = s.activeMin ?? Math.max(0, Math.round(ms / 60000));
   s.automated = ms < 30000 && s.prompts <= 1;
 }
 
@@ -56,7 +56,7 @@ const result = {
       cached: sum(sessions, (s) => s.tokens.cached), total: sum(sessions, tok),
     },
     activeDays: new Set(days).size,
-    hours: Math.round(sum(human, (s) => Math.min(s.durationMin, 240)) / 60),
+    hours: Math.round(sum(human, (s) => s.durationMin) / 60),
   },
   byProvider: countBy(human, (s) => s.provider),
   bySurface: countBy(human, (s) => s.surface),
