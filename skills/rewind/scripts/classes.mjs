@@ -1,6 +1,6 @@
 // The class roster. One source for score.mjs weights (see there), the page theme and the video theme.
 // `aura.speed` sets how fast the hero background drifts. Each class also has a pixel-art character in
-// template/rewind.html (BODY + GEAR), shown on the hero card.
+// template/sprites.js, shown on the hero card until template/art/<class>.png exists (prompts: references/art-prompts.md).
 export const CLASSES = {
   barbarian:   { name: "Barbarian",   accent: "#ff2d55", glyph: "⚔", tagline: "Kills bugs with bare hands.",                 aura: { speed: 1.3 } },
   wizard:      { name: "Wizard",      accent: "#8b5cf6", glyph: "✦", tagline: "Summons features out of thin air.",           aura: { speed: 0.8 } },

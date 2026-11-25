@@ -1,4 +1,4 @@
-import { AbsoluteFill, Sequence, interpolate, spring, useCurrentFrame, useVideoConfig, Easing } from "remotion";
+import { AbsoluteFill, Img, Sequence, interpolate, spring, useCurrentFrame, useVideoConfig, Easing } from "remotion";
 import { spriteGrid } from "../../template/sprites.js";
 
 // 30 s at 30 fps. Scene starts, in frames.
@@ -48,6 +48,7 @@ const Out = ({ children, len }) => { const f = useCurrentFrame(); return <Absolu
 const Kicker = ({ children, style }) => <div style={{ font: `600 30px/1 ${MONO}`, letterSpacing: "0.28em", textTransform: "uppercase", color: DIM, ...style }}>{children}</div>;
 
 const Sprite = ({ R, size }) => {
+  if (R.hero.primary.art) return <Img src={R.hero.primary.art} style={{ width: size, height: size, objectFit: "cover", display: "block", borderRadius: 18 }} />;
   const grid = spriteGrid(R.hero.primary.key, R.hero.primary.accent, R.hero.secondary.accent);
   const px = size / 24;
   return (
