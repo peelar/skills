@@ -10,7 +10,8 @@ const opts = args();
 const w = window(opts);
 
 function gql(query, vars = {}) {
-  const flags = Object.entries(vars).flatMap(([k, v]) => ["-F", `${k}=${v}`]);
+  // -f keeps every value a string: -F would turn a login like "1234" into a number and read "@x" as a file.
+  const flags = Object.entries(vars).flatMap(([k, v]) => ["-f", `${k}=${v}`]);
   for (let attempt = 0; ; attempt++) {
     try {
       const out = execFileSync("gh", ["api", "graphql", "-f", `query=${query}`, ...flags], { encoding: "utf8", maxBuffer: 1 << 28 });
