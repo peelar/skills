@@ -18,15 +18,16 @@ If `gh` is missing or logged out, ask the user to run `gh auth login`; nothing e
 
 ## 2. Plan card
 
-Show one short summary of what discovery found (one line per source, plus the estimate), then one set of checkboxes with defaults ticked. Use your question tool with multi-select when you have one; otherwise a markdown checklist and wait for the reply. This is the only time you ask anything.
+Show one short summary of what discovery found (one line per source, plus the estimate), then ask the questions below in one go. This is the only time you ask anything.
 
-| Option | Default | Effect |
+Ask each as a plain question with its options worded as below: what the user gets and what it costs or reveals. Put the recommended option first. Use your question tool when you have one (the four questions fit one call); otherwise a numbered list and wait for the reply.
+
+| Question | Options (recommended first) | Then |
 | --- | --- | --- |
-| Agent threads | on when any tool was found | runs `agents.mjs`; off passes `--no-agents` to `build.mjs` |
-| Private repos | on | off passes `--public-only` to `github.mjs` |
-| Public PR titles on the page | on | off passes `--hide-titles` to `build.mjs` |
-| Project folder names on the page | off | on passes `--show-projects` to `build.mjs` |
-| Video (30 s, vertical) | off | runs step 8; when `remotionReady` is false, say it installs Remotion once (~200 MB, brings its own ffmpeg) |
+| Do you also want a 30-second vertical video of your rewind? | **No**: page only. **Yes**: when `remotionReady` is false, say "this installs Remotion and its bundled ffmpeg (about 200 MB) in the skill's `video/` folder, once"; when true, say "takes about 2 minutes to render". | Yes runs step 8. |
+| Include your private repositories? | **Yes, as counts only**: they add to your totals, class and heatmap, but no repo name, PR title or file path from them appears anywhere. **No**: public work only. | No passes `--public-only` to `github.mjs`. |
+| Include your agent sessions (Claude Code, Codex, T3 Code)? Ask only when discovery found any. | **Yes**: adds session, prompt and token counts; only timestamps, models and token counts are read, never what you wrote. **No**: GitHub only. | Yes runs `agents.mjs`; No passes `--no-agents` to `build.mjs`. |
+| What may the page show by name? (multi-select) | **Titles of my public PRs** (ticked): e.g. as your biggest PR. **My local project folder names** (unticked): next to agent session counts; folder names can reveal private projects. | Unticked titles pass `--hide-titles`; ticked folders pass `--show-projects`, both to `build.mjs`. |
 
 Put the year (default: current, Jan 1 to today) and the token estimate on the card as plain lines. Then run every remaining step without stopping.
 
