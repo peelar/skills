@@ -47,9 +47,12 @@ const showPrivate = Boolean(s.showPrivate);
 // Repos the page may name: public ones, plus private ones when shown by name.
 const publicRepos = new Set(gh.prs.filter((p) => !p.private || showPrivate).map((p) => p.repo.toLowerCase()));
 const secrets = new Set();
+// A private title that is part of a title the page may name (a port of a public PR, say) is already public text.
+const publicTitles = gh.prs.filter((p) => publicRepos.has(p.repo.toLowerCase())).map((p) => p.title.toLowerCase());
 for (const p of gh.prs.filter((p) => p.private && !showPrivate)) {
   secrets.add(p.repo.toLowerCase());
-  if (p.title.length >= 12) secrets.add(p.title.toLowerCase());
+  const t = p.title.toLowerCase();
+  if (t.length >= 12 && !publicTitles.some((x) => x.includes(t))) secrets.add(t);
 }
 if (withAgents && !opts["show-projects"]) {
   const publicNames = new Set([...publicRepos].map((r) => r.split("/")[1]));
