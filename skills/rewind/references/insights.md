@@ -33,7 +33,7 @@ The build truncates anything longer, so write to the limit.
 | `records` | biggest PR, most discussed, longest road to merge, biggest deletion | almost always |
 | `categories` | split of PR labels | the split is lopsided or surprising |
 | `timeline` | PRs (and agent sessions) per month | the year has a clear shape: a ramp, a gap, a spike |
-| `week` | commits, PRs opened and agent sessions by day of the week | almost always: everyone has a rhythm, and weekend work is a story |
+| `week` | grouped bars: commits, PRs opened and agent sessions per day of the week | almost always: everyone has a rhythm, and weekend work is a story |
 | `clock` | activity by hour, late-night and weekend merges | late-night or weekend numbers stand out |
 | `repos` | top repositories by PR count | work spread across many repos |
 | `nemesis` | the file touched by the most PRs | one file dominates |
