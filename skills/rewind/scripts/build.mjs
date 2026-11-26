@@ -135,8 +135,6 @@ function moduleData(type) {
 }
 
 const json = JSON.stringify(rewind);
-// Bare private repo names ("ledgerline") are checked as whole words in the text you wrote only: generated data
-// legitimately holds short words ("release", "docs") that a private repo could share.
 // What you wrote, both as it reaches the page and as written: capping a long string must not hide a private title.
 const written = JSON.stringify([rewind.hero.flavor, rewind.modules.map((m) => [m.headline, m.items, m.title, m.value, m.text])]).toLowerCase();
 const writtenRaw = JSON.stringify(insights).toLowerCase();
