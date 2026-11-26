@@ -291,6 +291,9 @@ const day = (d) => new Date(d).toLocaleDateString("en", { month: "short", day: "
 const mon = (k) => new Date(`${k}-01T00:00:00Z`).toLocaleDateString("en", { month: "short", timeZone: "UTC" });
 const kv = (items) => h("div", { className: "kv" }, items.filter(Boolean).map(([v, l]) => h("div", {}, h("div", { className: "v" }, typeof v === "number" ? fmt(v) : v), h("div", { className: "l" }, l))));
 const kv2 = (items) => { const e = kv(items); e.classList.add("two"); return e; };
+// Own repos are the ones under your login. Someone whose work all lives in an organization has none, so "other people's" would mislead.
+const reviewedNote = ({ own: o, others: x }) => o.merged && x.merged ? `In other people's repos, ${x.reviewed} of ${x.merged} merges had a human review; in your own, ${o.reviewed} of ${o.merged}.`
+  : x.merged ? `${x.reviewed} of ${x.merged} merges had a human review.` : o.merged ? `${o.reviewed} of ${o.merged} merges had a human review.` : null;
 const prName = (r) => r.hidden ? "a PR in a private repo" : r.title ? h("a", { href: r.url, target: "_blank" }, r.title) : `${r.repo}#${r.number}`;
 const RENDER = {
   selfFix: (d) => ({ idx: "Own goals", title: "Fixed your own work", body: [
@@ -300,9 +303,8 @@ const RENDER = {
     kv([[d.mergedWithin5Min, "merged within 5 min"], [d.mergedWithinHour, "merged within the hour"], d.busiestDay && [d.busiestDay.opened, `PRs opened on ${day(d.busiestDay.day)}`], d.mostOpenAtOnce.count > 1 && [d.mostOpenAtOnce.count, `open at once, ${day(d.mostOpenAtOnce.day)}`], [d.neverMerged.count, "closed, never merged"]]),
     h("p", { className: "note", style: "max-width:70ch" }, [
       d.neverMerged.count ? `The PRs that never merged held ${fmt(d.neverMerged.additions)} lines of new code.` : null,
-      d.reviewedMerges.others.merged ? `In other people's repos, ${d.reviewedMerges.others.reviewed} of ${d.reviewedMerges.others.merged} merges had a human review` : null,
-      d.reviewedMerges.own.merged ? `${d.reviewedMerges.others.merged ? "; in your own, " : "In your own repos, "}${d.reviewedMerges.own.reviewed} of ${d.reviewedMerges.own.merged}.` : d.reviewedMerges.others.merged ? "." : null,
-    ].filter(Boolean).join(" ").replace(" ;", ";"))] }),
+      reviewedNote(d.reviewedMerges),
+    ].filter(Boolean).join(" "))] }),
   acts: (d) => { const [a, b] = d, x = b.perMonth / Math.max(1, a.perMonth);
     const col = (t, o) => h("div", { className: "act" }, h("div", { className: "k" }, `${mon(t.from)} – ${mon(t.to)}`), kv([[t.perMonth, "PRs a month"], [dur(t.medianMinutesToMerge), "median to merge"], [t.features, "features"], [t.bugfixes, "bug fixes"]]));
     return { idx: "Two acts", title: x >= 1 ? `From ${mon(b.from)}, ${Math.round(x * 10) / 10}× more PRs a month` : `From ${mon(b.from)}, ${Math.round(x * 100)}% of the PRs a month`, wide: true, body: [
@@ -317,9 +319,9 @@ const RENDER = {
   craft: (d) => ({ idx: "Craft", title: "How you build", body: [kv2([
     d.features && [`${pct(d.featuresWithTests, d.features)}%`, "of features touched tests"],
     d.merged && [`${pct(d.agentCoAuthored, d.merged)}%`, "of merges co-signed by an agent"],
-    [d.agentInstructionPrs, "PRs teaching your agents"],
+    [d.agentInstructionPrs, "PRs editing agent instructions"],
     d.botReviews && [d.botReviews, "bot reviews on your PRs"]]),
-    h("p", { className: "note" }, `"Teaching" means editing agent instructions such as SKILL.md, AGENTS.md or CLAUDE.md. Co-signed counts commit trailers, so agents that leave none (like Codex) are missing.`)] }),
+    h("p", { className: "note" }, `Agent instructions are files such as SKILL.md, AGENTS.md or CLAUDE.md. Co-signed counts agent trailers in the PRs' commits, so agents that leave none (like Codex) are missing.`)] }),
   records: (d) => ({ idx: "Records", title: "Hall of fame", wide: true, body: [h("div", { className: "rec" }, Object.entries({ biggest: "Biggest PR", mostDiscussed: "Most discussed", longestOpen: "Longest road to merge", biggestBurial: "Biggest burial" }).filter(([k]) => d[k]).map(([k, label]) => {
     const r = d[k];
     const name = r.hidden ? "A PR in a private repo" : r.title ? h("a", { href: r.url, target: "_blank" }, r.title) : `${r.repo}#${r.number}`;
