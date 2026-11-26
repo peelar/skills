@@ -99,7 +99,8 @@ const own = (p) => p.repo.split("/")[0].toLowerCase() === gh.login.toLowerCase()
 const humanReviewed = (p) => p.reviews - (p.botReviews || 0) > 0;
 const opened = countBy(prs, (p) => local(p.createdAt).day);
 const pileup = Object.entries(opened).sort((a, b) => b[1] - a[1])[0];
-const openEvents = prs.flatMap((p) => [[Date.parse(p.createdAt), 1], [Date.parse(p.mergedAt ?? p.closedAt ?? gh.window.to), -1]]).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+// Drafts are not waiting on anyone, and abandoned ones would pile up until the end of the window.
+const openEvents = prs.filter((p) => !p.draft).flatMap((p) => [[Date.parse(p.createdAt), 1], [Date.parse(p.mergedAt ?? p.closedAt ?? gh.window.to), -1]]).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
 let openNow = 0, maxOpen = { count: 0, day: null };
 for (const [t, d] of openEvents) { openNow += d; if (openNow > maxOpen.count) maxOpen = { count: openNow, day: local(new Date(t).toISOString()).day }; }
 const churn = merged.map((p) => p.additions + p.deletions).sort((a, b) => b - a);
