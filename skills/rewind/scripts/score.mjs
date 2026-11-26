@@ -38,7 +38,7 @@ for (const b of prs.filter((p) => FIXY.has(p.category))) {
     const theirs = new Set(p.paths);
     return files.filter((f) => theirs.has(f)).length / files.length >= 0.5;
   });
-  if (a) selfFixes.push({ fix: b.id, original: a.id, hours: Math.round((t - Date.parse(a.mergedAt)) / 36e5), hidden: hide(b) || hide(a) });
+  if (a) selfFixes.push({ fix: b.id, original: a.id, minutes: Math.round((t - Date.parse(a.mergedAt)) / 6e4), hidden: hide(b) || hide(a) });
 }
 const shipped = merged.filter((p) => !FIXY.has(p.category)).length;
 
@@ -66,7 +66,8 @@ const hoursToMerge = merged.map((p) => (Date.parse(p.mergedAt) - Date.parse(p.cr
 const median = hoursToMerge.length ? hoursToMerge[Math.floor(hoursToMerge.length / 2)] : null;
 const ghDays = Object.entries(gh.calendar).filter(([d, c]) => c > 0 && d >= gh.window.from.slice(0, 10)).map(([d]) => d);
 const streak = longestStreak([...ghDays, ...(agents ? Object.keys(agents.byDay) : [])]);
-const discussion = prs.length ? prs.reduce((a, p) => a + p.comments + p.reviews, 0) / prs.length : 0;
+// Human discussion only: bot reviewers (Codex, Cursor, Copilot) would inflate CHA.
+const discussion = prs.length ? prs.reduce((a, p) => a + p.comments + p.reviews - (p.botReviews || 0), 0) / prs.length : 0;
 const stats = {
   STR: { value: scale(n("bugfix") + n("hotfix"), 300), raw: n("bugfix") + n("hotfix"), label: "bugs slain" },
   INT: { value: scale(n("feature"), 400), raw: n("feature"), label: "features shipped" },
@@ -86,13 +87,87 @@ const repos = Object.entries(countBy(prs, (p) => p.repo)).sort((a, b) => b[1] - 
 const files = countBy(prs.flatMap((p) => p.paths.filter((f) => !noise.test(f)).map((f) => `${p.repo}:${f}`)), (k) => k);
 const nemesis = Object.entries(files).sort((a, b) => b[1] - a[1])[0];
 
+// --- Pace: how fast work moved, and what never landed.
+const minutes = (a, b) => (Date.parse(b) - Date.parse(a)) / 6e4;
+const med = (xs) => { const v = [...xs].sort((a, b) => a - b); return v.length ? v[Math.floor(v.length / 2)] : null; };
+const toMerge = merged.map((p) => minutes(p.createdAt, p.mergedAt));
+const closed = prs.filter((p) => !p.mergedAt && p.state === "CLOSED");
+const own = (p) => p.repo.split("/")[0].toLowerCase() === gh.login.toLowerCase();
+const humanReviewed = (p) => p.reviews - (p.botReviews || 0) > 0;
+const opened = countBy(prs, (p) => local(p.createdAt).day);
+const pileup = Object.entries(opened).sort((a, b) => b[1] - a[1])[0];
+const openEvents = prs.flatMap((p) => [[Date.parse(p.createdAt), 1], [Date.parse(p.mergedAt ?? p.closedAt ?? gh.window.to), -1]]).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+let openNow = 0, maxOpen = { count: 0, day: null };
+for (const [t, d] of openEvents) { openNow += d; if (openNow > maxOpen.count) maxOpen = { count: openNow, day: local(new Date(t).toISOString()).day }; }
+const churn = merged.map((p) => p.additions + p.deletions).sort((a, b) => b - a);
+const pace = {
+  mergedWithin5Min: toMerge.filter((m) => m <= 5).length, mergedWithinHour: toMerge.filter((m) => m <= 60).length, merged: merged.length,
+  medianMinutesToMerge: med(toMerge) == null ? null : Math.round(med(toMerge)),
+  neverMerged: { count: closed.length, additions: closed.reduce((a, p) => a + p.additions, 0) },
+  reviewedMerges: {
+    own: { merged: merged.filter(own).length, reviewed: merged.filter((p) => own(p) && humanReviewed(p)).length },
+    others: { merged: merged.filter((p) => !own(p)).length, reviewed: merged.filter((p) => !own(p) && humanReviewed(p)).length },
+  },
+  busiestDay: pileup ? { day: pileup[0], opened: pileup[1], merged: merged.filter((p) => local(p.createdAt).day === pileup[0]).length } : null,
+  mostOpenAtOnce: maxOpen,
+  medianPrLines: med(churn),
+  top10ShareOfLines: churn.length ? +(churn.slice(0, 10).reduce((a, b) => a + b, 0) / churn.reduce((a, b) => a + b, 0)).toFixed(3) : 0,
+};
+
+// --- Two acts: split the year at the month where the PR rate changed most, then compare the halves.
+const monthKeys = [];
+for (let d = new Date(gh.window.from); d < new Date(gh.window.to); d = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1))) monthKeys.push(d.toISOString().slice(0, 7));
+const perMonth = monthKeys.map((k) => byMonth[k] || 0);
+const mean = (xs) => xs.reduce((a, b) => a + b, 0) / Math.max(1, xs.length);
+let cut = null;
+for (let k = 2; k <= monthKeys.length - 2; k++) { const score = Math.abs(Math.log((mean(perMonth.slice(k)) + 1) / (mean(perMonth.slice(0, k)) + 1))); if (!cut || score > cut.score) cut = { k, score }; }
+const act = (keys) => { const set = new Set(keys), ps = prs.filter((p) => set.has(p.createdAt.slice(0, 7))), ms = ps.filter((p) => p.mergedAt);
+  return { from: keys[0], to: keys.at(-1), prs: ps.length, perMonth: Math.round(ps.length / keys.length), medianMinutesToMerge: med(ms.map((p) => minutes(p.createdAt, p.mergedAt))) == null ? null : Math.round(med(ms.map((p) => minutes(p.createdAt, p.mergedAt)))), bugfixes: ps.filter((p) => p.category === "bugfix").length, features: ps.filter((p) => p.category === "feature").length }; };
+const acts = cut && cut.score > Math.log(2) ? [act(monthKeys.slice(0, cut.k)), act(monthKeys.slice(cut.k))] : null; // only when the rate at least doubled or halved
+
+// --- Reviews you gave: counts only, never whose PRs.
+const rv = gh.reviewed ?? [];
+const humanAuthors = countBy(rv.filter((r) => !r.authorBot && r.author), (r) => r.author);
+const firstReviews = rv.filter((r) => r.firstReview);
+const toFirst = firstReviews.map((r) => minutes(r.createdAt, r.firstReview.at));
+const reviews = rv.length ? {
+  total: rv.length, people: Object.keys(humanAuthors).length, fromBots: rv.filter((r) => r.authorBot).length,
+  topPersonCount: Math.max(0, ...Object.values(humanAuthors)),
+  approvedFirst: firstReviews.filter((r) => r.firstReview.state === "APPROVED").length,
+  within5Min: toFirst.filter((m) => m <= 5).length, withinHour: toFirst.filter((m) => m <= 60).length,
+  medianMinutesToFirstReview: med(toFirst) == null ? null : Math.round(med(toFirst)),
+} : null;
+
+// --- Craft: tests next to features, agent instructions, agent co-authors and bot reviewers.
+const TEST = /(^|\/)(tests?|__tests__|spec|e2e)\/|\.(test|spec)\.[cm]?[jt]sx?$|_test\.(go|py|rb)$|(^|\/)test_[^/]*\.py$/;
+const AGENT_DOCS = /(^|\/)(SKILL\.md|AGENTS\.md|CLAUDE\.md|GEMINI\.md|\.cursorrules|copilot-instructions\.md)$|(^|\/)\.cursor\/rules\//;
+const features = prs.filter((p) => p.category === "feature");
+const craft = {
+  featuresWithTests: features.filter((p) => p.paths.some((f) => TEST.test(f))).length, features: features.length,
+  agentInstructionPrs: prs.filter((p) => p.paths.some((f) => AGENT_DOCS.test(f))).length,
+  agentCoAuthored: merged.filter((p) => p.agentCoAuthored).length, merged: merged.length,
+  botReviews: prs.reduce((a, p) => a + (p.botReviews || 0), 0), prsWithBotReview: prs.filter((p) => p.botReviews).length,
+};
+
+// --- Quest log: agent sessions joined to the PR they produced, by repo folder + branch (agents.json branchWork).
+const since = agents?.coverage?.from;
+const work = Map.groupBy(agents?.branchWork ?? [], (b) => b.branch);
+const quests = since ? (() => {
+  const inRange = prs.filter((p) => local(p.createdAt).day >= since && p.branch);
+  const linked = inRange.map((p) => { const hits = (work.get(p.branch) ?? []).filter((b) => !b.project || b.project === p.repo.split("/")[1]);
+    return hits.length ? { p, sessions: hits.reduce((a, b) => a + b.sessions, 0), minutes: hits.reduce((a, b) => a + b.activeMin, 0), first: hits.map((b) => b.first).sort()[0], last: hits.map((b) => b.last).sort().at(-1) } : null; }).filter(Boolean);
+  const hardest = [...linked].sort((a, b) => b.sessions - a.sessions || b.minutes - a.minutes)[0];
+  return { since, prs: inRange.length, linked: linked.length, medianSessions: med(linked.map((l) => l.sessions)), hours: Math.round(linked.reduce((a, l) => a + l.minutes, 0) / 60),
+    hardest: hardest ? { pr: ref(hardest.p), sessions: hardest.sessions, hours: Math.round(hardest.minutes / 60), days: Math.max(1, Math.round((Date.parse(hardest.last) - Date.parse(hardest.first)) / 864e5)) } : null };
+})() : null;
+
 const result = {
   login: gh.login, window: gh.window, level,
   class: { primary: ranked[0][0], secondary: ranked[1][0], scores, parts: Object.fromEntries(Object.entries(PARTS).map(([k, parts]) => [k, parts.map(([[one, label], value]) => ({ one, label, value }))])) },
   stats,
   categories: cat,
   github: { ...gh.totals, mergeRate: prs.length ? +(merged.length / prs.length).toFixed(3) : 0 },
-  selfFix: { days: SELF_FIX_DAYS, count: selfFixes.length, rate: shipped ? +(selfFixes.length / shipped).toFixed(3) : 0, fastestHours: Math.min(...selfFixes.map((s) => s.hours), Infinity), examples: selfFixes.filter((s) => !s.hidden).slice(0, 5) },
+  selfFix: { days: SELF_FIX_DAYS, count: selfFixes.length, rate: shipped ? +(selfFixes.length / shipped).toFixed(3) : 0, fastestMinutes: selfFixes.length ? Math.min(...selfFixes.map((s) => s.minutes)) : null, examples: selfFixes.filter((s) => !s.hidden).slice(0, 5) },
   timing: {
     lateNightMerges: lateNight.length, weekendMerges: weekend.length, medianHoursToMerge: stats.DEX.raw,
     prByHour: Array.from({ length: 24 }, (_, h) => prs.filter((p) => local(p.createdAt).hour === h).length),
@@ -109,6 +184,7 @@ const result = {
     longestOpen: ref(by((p) => (p.mergedAt ? Date.parse(p.mergedAt) - Date.parse(p.createdAt) : 0))),
     biggestBurial: ref(by((p) => p.deletions, buried)),
   },
+  pace, acts, reviews, craft, quests,
   showPrivate,
   repoCount: repos.length,
   repos: repos.slice(0, 10).map((r) => (r.hidden ? { hidden: true, count: r.count } : r)),
@@ -120,7 +196,7 @@ const result = {
     for (const [d, c] of Object.entries(agents?.byDay ?? {})) (days[d] ??= { gh: 0, agents: 0 }).agents = c;
     return days;
   })(),
-  agents: agents && { ...agents, byDay: undefined, topProjects: undefined }, // folder names stay in agents.json
+  agents: agents && { ...agents, byDay: undefined, topProjects: undefined, branchWork: undefined }, // folder and branch names stay in agents.json
 };
 writeJSON(path.join(dir, "stats.json"), result);
 console.log(JSON.stringify({ wrote: path.join(dir, "stats.json"), level, class: result.class, stats: Object.fromEntries(Object.entries(stats).map(([k, v]) => [k, `${v.value} (${v.raw} ${v.label})`])), selfFix: { ...result.selfFix, examples: undefined }, streak }, null, 2));

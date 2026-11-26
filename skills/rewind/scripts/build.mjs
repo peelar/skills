@@ -22,13 +22,18 @@ const agentsSince = withAgents && s.agents.coverage?.from && Date.parse(s.agents
   ? new Date(s.agents.coverage.from).toLocaleDateString("en", { month: "short", day: "numeric", timeZone: "UTC" }) : null;
 
 // --- Insight slots: the only free text the agent writes. Lengths are capped so the layout holds.
-const MODULES = ["agents", "selfFix", "records", "repos", "timeline", "week", "clock", "categories", "nemesis", "plotTwists", "custom"];
+const MODULES = ["agents", "pace", "acts", "reviews", "quests", "craft", "selfFix", "records", "repos", "timeline", "week", "clock", "categories", "nemesis", "plotTwists", "custom"];
+// Modules with nothing true to show for this person drop out instead of rendering an empty or all-private box.
+const unavailable = (type) => ({
+  agents: !withAgents, quests: !withAgents || !s.quests?.linked, acts: !s.acts, reviews: !s.reviews,
+  nemesis: !s.nemesis || s.nemesis.hidden, records: !Object.values(s.records).some((r) => r && !r.hidden),
+})[type] ?? false;
 const cap = (v, n) => (typeof v === "string" ? v.trim().slice(0, n) : undefined);
 const errors = [];
 const modules = (insights.modules ?? ["selfFix", "records", "timeline", ...(withAgents ? ["agents"] : [])].map((type) => ({ type })))
   .filter((m) => { if (!MODULES.includes(m.type)) { errors.push(`unknown module type "${m.type}"`); return false; } return true; })
-  .filter((m) => m.type !== "agents" || withAgents)
-  .slice(0, 6)
+  .filter((m) => { if (unavailable(m.type)) { errors.push(`Dropped "${m.type}": no data for it, or all of it is private.`); return false; } return true; })
+  .slice(0, 8)
   .map((m) => ({
     type: m.type, headline: cap(m.headline, 90),
     ...(m.type === "plotTwists" ? { items: (m.items ?? []).slice(0, 3).map((t) => cap(t, 160)) } : {}),
@@ -82,7 +87,8 @@ const rewind = {
     { label: "Pull requests", value: g.prs, sub: `${g.merged} merged` },
     { label: "Commits", value: g.commits, sub: g.privateContributions ? `+${g.privateContributions.toLocaleString("en")} hidden private contributions` : undefined },
     { label: "PRs reviewed", value: g.reviewedPrs },
-    { label: "Lines changed", value: g.additions + g.deletions, sub: `+${g.additions.toLocaleString("en")} / −${g.deletions.toLocaleString("en")}` },
+    // A few giant PRs (migrations, generated code) dominate line totals, so the typical PR size sits underneath.
+    { label: "Lines changed", value: g.additions + g.deletions, sub: s.pace?.medianPrLines != null ? `median PR: ${s.pace.medianPrLines.toLocaleString("en")} lines` : undefined },
     ...(withAgents ? [{ label: "Agent sessions", value: s.agents.totals.sessions, sub: agentsSince ? `since ${agentsSince}` : `${s.agents.totals.prompts.toLocaleString("en")} prompts` }] : []),
   ],
   heatmap: { days: Object.fromEntries(days.map(([d, x, v]) => [d, { l: level(x), gh: v.gh, a: withAgents ? v.agents : 0 }])), streak: s.streak },
@@ -93,16 +99,27 @@ function moduleData(type) {
   switch (type) {
     case "agents": {
       const a = s.agents;
-      return { totals: a.totals, byProvider: a.byProvider, bySurface: a.bySurface, byModel: a.byModel, byHour: a.byHour, byMonth: a.byMonth, longestSession: a.longestSession, streak: a.streak, since: agentsSince, topProjects: opts["show-projects"] ? topProjects : null };
+      const day = (d) => new Date(d).toLocaleDateString("en", { month: "short", day: "numeric", timeZone: "UTC" });
+      const from = Object.values(a.providerFrom ?? {});
+      return { totals: a.totals, byProvider: a.byProvider, bySurface: a.bySurface, byModel: a.byModel, byHour: a.byHour, byMonth: a.byMonth, longestSession: a.longestSession, streak: a.streak, since: agentsSince, topProjects: opts["show-projects"] ? topProjects : null,
+        providerSince: Object.fromEntries(Object.entries(a.providerFrom ?? {}).map(([k, d]) => [k, day(d)])),
+        unevenHistory: from.length > 1 && (Date.parse(from.sort().at(-1)) - Date.parse(from.sort()[0])) > 14 * 864e5,
+        peak: a.peak?.sessions > 1 ? { sessions: a.peak.sessions, at: a.peak.at } : null, tools: a.tools, trust: a.trust,
+        models: (a.models ?? []).map((m) => ({ ...m, first: day(m.first) })) };
     }
-    case "selfFix": return { days: s.selfFix.days, count: s.selfFix.count, rate: s.selfFix.rate, fastestHours: Number.isFinite(s.selfFix.fastestHours) ? s.selfFix.fastestHours : null };
-    case "records": return Object.fromEntries(Object.entries(s.records).map(([k, r]) => [k, safeRef(r)]));
+    case "selfFix": return { days: s.selfFix.days, count: s.selfFix.count, rate: s.selfFix.rate, fastestMinutes: s.selfFix.fastestMinutes ?? null };
+    case "records": return Object.fromEntries(Object.entries(s.records).filter(([, r]) => r && !r.hidden).map(([k, r]) => [k, safeRef(r)]));
     case "repos": return { total: s.repoCount, rows: s.repos.map((r) => (r.hidden ? { hidden: true, label: "Private repo", count: r.count } : { hidden: false, label: r.repo, count: r.count })) };
     case "timeline": return { prs: s.timing.prByMonth, agents: withAgents ? s.agents.byMonth : null };
     case "week": return { commits: s.timing.commitsByWeekday, prs: s.timing.prByWeekday, agents: withAgents ? s.agents.byWeekday : null };
     case "clock": return { prByHour: s.timing.prByHour, agentByHour: withAgents ? s.agents.byHour : null, lateNightMerges: s.timing.lateNightMerges, weekendMerges: s.timing.weekendMerges, prByWeekday: s.timing.prByWeekday };
     case "categories": return s.categories;
     case "nemesis": return s.nemesis;
+    case "pace": return s.pace;
+    case "acts": return s.acts;
+    case "reviews": return s.reviews;
+    case "craft": return s.craft;
+    case "quests": return { ...s.quests, hardest: s.quests.hardest && { ...s.quests.hardest, pr: safeRef(s.quests.hardest.pr) } };
     default: return null;
   }
 }
@@ -119,7 +136,7 @@ if (leaks.length) { console.error(`Privacy check failed. These private strings w
 const maybe = [...bareNames].filter((x) => new RegExp(`(^|[^a-z0-9-])${escape(x)}($|[^a-z0-9-])`).test(written));
 if (maybe.length) console.error(`Privacy warning: your text contains words that are also private repo names: ${maybe.join(", ")}. Keep them only where they are plain words, not the repo.`);
 // Half-width modules pair up two per row (the template's rule); one left alone leaves half its row empty.
-const WIDE = new Set(["agents", "records", "week", "plotTwists"]);
+const WIDE = new Set(["agents", "pace", "acts", "records", "week", "plotTwists"]);
 let side = "left"; // same pairing as the template
 modules.forEach((m, i) => {
   const next = modules[i + 1];
