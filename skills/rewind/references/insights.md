@@ -55,6 +55,7 @@ Pick up to 10 public PRs: the `notable` list in `labels.json` plus the public en
 
 - Every number you write comes from `stats.json`, `agents.json` or a PR you read. Quote it exactly.
 - Agent numbers cover `stats.agents.coverage.from` onward, not the whole year. When that date is weeks after January 1, the page already prints "since <date>" by the agent numbers; don't call them "this year" in your text.
+- A rewind for someone else keeps the second person: the page speaks to them. Their private numbers cover only repos the viewer can read, so don't call a private count their total.
 - Ground the voice in the RPG frame: quests, party, loot, bosses, slain bugs. One metaphor per sentence, and the plain fact must still read through it: a reader who skips the metaphor knows what was counted.
 - Keep private material off the page: no private repo names, PR titles, file paths, or project folder names unless the user chose to show them by name. `build.mjs` blocks the known strings; paraphrases are on you.
 - Prefer the computed modules over anecdotes: their numbers are checked. A plot twist must not repeat a number another module on the page shows.

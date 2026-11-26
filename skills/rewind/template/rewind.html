@@ -377,7 +377,9 @@ R.modules.forEach((m, i) => {
 });
 if (!R.modules.length) $("#modsblock").remove();
 $("#sources").textContent = "Sources: " + R.meta.sources.join(", ");
-$("#privacy").textContent = { public: "Public repositories only.", counts: "Private repositories appear as counts only.", full: "Includes private repositories by name." }[R.meta.privacy] ?? "";
+$("#privacy").textContent = ({ public: "Public repositories only.", counts: "Private repositories appear as counts only.", full: "Includes private repositories by name." }[R.meta.privacy] ?? "")
+  // Built by someone else: PRs and reviews in private repos are only those that account can read; the heatmap is GitHub's own count.
+  + (R.meta.builtBy && R.meta.privacy === "counts" ? ` Built by @${R.meta.builtBy}: private PRs and reviews cover only repositories that account can read.` : "");
 
 const io = new IntersectionObserver((es) => es.forEach((e) => { if (!e.isIntersecting) return; e.target.classList.add("in"); e.target.querySelectorAll("[data-to]").forEach(countUp); io.unobserve(e.target); }), { threshold: 0.15 });
 document.querySelectorAll(".reveal").forEach((el) => io.observe(el));

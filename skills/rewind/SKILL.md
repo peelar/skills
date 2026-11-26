@@ -1,6 +1,6 @@
 ---
 name: rewind
-description: Year-in-review for a developer. Reads your GitHub activity and local agent threads (Claude Code, Codex, T3 Code) since January 1, assigns an RPG class, and builds a self-contained rewind.html with an optional matching video.
+description: Year-in-review for a developer. Reads your GitHub activity and local agent threads (Claude Code, Codex, T3 Code) since January 1, or another GitHub user's activity, assigns an RPG class, and builds a self-contained rewind.html with an optional matching video.
 disable-model-invocation: true
 ---
 
@@ -10,13 +10,17 @@ Build the user's year-in-review: one page, the same design for everyone, filled 
 
 All scripts live in `scripts/`, need Node ≥ 22.15 and nothing else, and write to `~/.rewind/<year>/` (override with `--out`). Pass the same `--year` / `--out` to every script. Run them from this skill's directory.
 
+The rewind is for the logged-in `gh` user unless the user names someone else (`/rewind <login>`, "build one for my colleague X"). Then pass `--login <login>` to every script too: the folder becomes `~/.rewind/<year>-<login>/`, so it never mixes with the user's own. The steps below call this *a rewind for someone else*.
+
 ## 1. Look around
 
-Run `node scripts/discover.mjs`. It is read-only and quick. It reports the GitHub login and PR count, which agent tools have history and where, whether Chrome, ffmpeg and the video dependencies are present, and a token estimate.
+Run `node scripts/discover.mjs [--login <login>]`. It is read-only and quick. It reports whose rewind it is (`login`), the logged-in account (`viewer`), the PR count and how many of those are private, which agent tools have history and where, whether Chrome, ffmpeg and the video dependencies are present, and a token estimate.
 
 For each agent tool, `records` counts raw files or threads and `since` is the oldest one. `agents.mjs` later merges T3 threads with the sessions they drive and sets subagents apart, so the page's session count is lower. Tools prune old history, so `since` is often months after January 1. The estimate runs the labelling rules on PR titles; rules on file paths run later in `classify.mjs prepare`, so the real share for the model is the same or lower.
 
 If `gh` is missing or logged out, ask the user to run `gh auth login`; nothing else can start without it. If Node is too old, say which version is needed.
+
+For a rewind for someone else, discovery skips agent tools (`agentsSkipped`): local history belongs to the person at this machine. Their private PRs are only those in repos the viewer can read.
 
 ## 2. Plan card
 
@@ -33,12 +37,14 @@ Ask each as a plain question with its options worded as below: what the user get
 
 Put the year (default: current, Jan 1 to today) and the token estimate on the card as plain lines. Then run every remaining step without stopping.
 
+For a rewind for someone else, open the card with whose rewind it is and that it is built from what the viewer's account can see. Drop the agent-sessions question, the **By name** option and the project-folder option: none of them is yours to give. `score.mjs` refuses `--show-private` for someone else. Ask in the question wording about "their" repositories and PR titles.
+
 ## 3. Collect
 
 Run in parallel:
 
 - `node scripts/github.mjs [--public-only]`: about a minute per 350 PRs.
-- `node scripts/agents.mjs` when agent threads are on. Reads metadata only (timestamps, folder, branch, model, token counts, tool names and permission mode), never message text.
+- `node scripts/agents.mjs` when agent threads are on. Never for a rewind for someone else. Reads metadata only (timestamps, folder, branch, model, token counts, tool names and permission mode), never message text.
 - When video is on and `remotionReady` is false: `pnpm install --ignore-workspace` (or `npm install`) in `video/`, in the background.
 
 ## 4. Label PRs
@@ -59,7 +65,7 @@ Read `stats.json` and the `notable` list from `labels.json` (`node -e 'console.l
 
 ## 7. Build and check
 
-1. `node scripts/build.mjs [--hide-titles] [--show-projects] [--no-agents]`. It reads the private-repo choice from `stats.json`. Exit code 2 lists private repo names, private PR titles or hidden project names that reached the page: rewrite `insights.json` and build again. A privacy warning lists plain words in your text that are also private repo names; reword any that refer to the repo.
+1. `node scripts/build.mjs [--hide-titles] [--show-projects] [--no-agents]`. A rewind for someone else always passes `--no-agents`; `score.mjs` and `build.mjs` also ignore any `agents.json` in its folder. It reads the private-repo choice from `stats.json`. Exit code 2 lists private repo names, private PR titles or hidden project names that reached the page: rewrite `insights.json` and build again. A privacy warning lists plain words in your text that are also private repo names; reword any that refer to the repo.
 2. `node scripts/render.mjs` (hero) and `node scripts/render.mjs --full` (whole page) screenshot it with local Chrome. Look at both: every module renders, nothing overlaps, no text overflows. Fix `insights.json` when copy is the cause; report a template bug when it is not.
 3. Open `rewind.html` for the user (`open` on macOS, `xdg-open` on Linux).
 

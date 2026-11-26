@@ -9,8 +9,11 @@ const dir = outDir(opts);
 const gh = readJSON(path.join(dir, "github.json"));
 if (!gh) throw new Error(`${dir}/github.json missing; run github.mjs first`);
 const { labels = {} } = readJSON(path.join(dir, "labels.json"), {});
-const agents = readJSON(path.join(dir, "agents.json"), null);
+// Local agent history belongs to whoever sits at this machine, so a rewind for someone else never reads it.
+const forSomeoneElse = gh.isViewer === false;
+const agents = forSomeoneElse ? null : readJSON(path.join(dir, "agents.json"), null);
 // Private PRs are hidden (counts only) unless --show-private: then they appear like public ones.
+if (forSomeoneElse && opts["show-private"]) { console.error(`--show-private is only for your own rewind; ${gh.login}'s private work stays counts only.`); process.exit(1); }
 const showPrivate = Boolean(opts["show-private"]);
 const hide = (p) => p.private && !showPrivate;
 
@@ -162,7 +165,7 @@ const quests = since ? (() => {
 })() : null;
 
 const result = {
-  login: gh.login, window: gh.window, level,
+  login: gh.login, viewer: gh.viewer ?? gh.login, isViewer: !forSomeoneElse, window: gh.window, level,
   class: { primary: ranked[0][0], secondary: ranked[1][0], scores, parts: Object.fromEntries(Object.entries(PARTS).map(([k, parts]) => [k, parts.map(([[one, label], value]) => ({ one, label, value }))])) },
   stats,
   categories: cat,

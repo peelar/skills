@@ -29,10 +29,21 @@ export function window(opts = {}) {
   return { year, from, to, fromISO: from.toISOString(), toISO: to.toISOString() };
 }
 
+/** --login as a GitHub login, or null for the logged-in user. Strips a leading "@"; rejects anything a login cannot be. */
+export function subjectLogin(opts = {}) {
+  if (opts.login == null || opts.login === true) return opts.login === true ? fail("--login needs a GitHub login") : null;
+  const login = String(opts.login).replace(/^@/, "");
+  if (!/^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/.test(login)) fail(`"${opts.login}" is not a GitHub login`);
+  return login;
+}
+const fail = (msg) => { console.error(msg); process.exit(1); };
+
 export const inWindow = (iso, w) => iso && iso >= w.fromISO && iso <= w.toISO;
 
 export function outDir(opts = {}) {
-  const d = path.resolve(opts.out ?? path.join(HOME, ".rewind", String(window(opts).year)));
+  // A rewind for --login someone gets its own folder, so it never mixes with (or overwrites) your own.
+  const login = subjectLogin(opts);
+  const d = path.resolve(opts.out ?? path.join(HOME, ".rewind", login ? `${window(opts).year}-${login}` : String(window(opts).year)));
   fs.mkdirSync(d, { recursive: true });
   return d;
 }

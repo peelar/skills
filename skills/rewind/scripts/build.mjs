@@ -15,8 +15,10 @@ const s = readJSON(path.join(dir, "stats.json"));
 if (!s) throw new Error(`${dir}/stats.json missing; run score.mjs first`);
 const gh = readJSON(path.join(dir, "github.json"));
 const insights = readJSON(path.join(dir, "insights.json"), {});
-const topProjects = readJSON(path.join(dir, "agents.json"), {}).topProjects ?? [];
-const withAgents = Boolean(s.agents) && !opts["no-agents"];
+// A rewind for someone else (stats.isViewer false) never shows this machine's agent history, whatever the flags say.
+const forSomeoneElse = s.isViewer === false;
+const topProjects = forSomeoneElse ? [] : readJSON(path.join(dir, "agents.json"), {}).topProjects ?? [];
+const withAgents = Boolean(s.agents) && !opts["no-agents"] && !forSomeoneElse;
 // When local agent history starts weeks after the window, every agent number says "since <date>".
 const agentsSince = withAgents && s.agents.coverage?.from && Date.parse(s.agents.coverage.from) - Date.parse(s.window.from) > 14 * 864e5
   ? new Date(s.agents.coverage.from).toLocaleDateString("en", { month: "short", day: "numeric", timeZone: "UTC" }) : null;
@@ -75,6 +77,8 @@ const rewind = {
     login: s.login, name: gh.name, year: Number(s.window.from.slice(0, 4)), from: s.window.from, to: s.window.to,
     generatedAt: new Date().toISOString(), publicOnly: gh.publicOnly, agents: withAgents,
     privacy: gh.publicOnly ? "public" : showPrivate ? "full" : "counts",
+    // Set when the page is about someone other than the gh account that built it: their private work is only what that account can read.
+    builtBy: forSomeoneElse ? s.viewer : null,
     sources: ["GitHub", ...(withAgents ? s.agents.sources.map((x) => READERS.find((r) => r.tool === x.tool)?.name ?? x.tool) : [])],
   },
   hero: {

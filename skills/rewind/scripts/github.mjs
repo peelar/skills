@@ -1,10 +1,11 @@
 #!/usr/bin/env node
-// Collects the viewer's GitHub activity for the window via `gh api graphql`. Writes <out>/github.json.
+// Collects one user's GitHub activity for the window via `gh api graphql`. Writes <out>/github.json.
+// Defaults to the logged-in user; --login builds it for anyone, from what the logged-in account can see.
 // Private-repo PRs keep titles and paths locally for classification only; build.mjs keeps them off the page.
-// Usage: node github.mjs [--year 2026] [--out dir] [--public-only]
+// Usage: node github.mjs [--year 2026] [--out dir] [--public-only] [--login user]
 import path from "node:path";
 import { execFileSync } from "node:child_process";
-import { args, window, outDir, writeJSON } from "./lib.mjs";
+import { args, window, outDir, writeJSON, subjectLogin } from "./lib.mjs";
 
 const opts = args();
 const w = window(opts);
@@ -23,13 +24,17 @@ function gql(query, vars = {}) {
   }
 }
 
-const viewer = gql(`query($from: DateTime!, $to: DateTime!) { viewer { login name createdAt
+const viewer = gql(`query { viewer { login } }`).viewer.login;
+const asked = subjectLogin(opts) ?? viewer;
+const user = gql(`query($login: String!, $from: DateTime!, $to: DateTime!) { user(login: $login) { login name createdAt
   contributionsCollection(from: $from, to: $to) {
     totalCommitContributions totalPullRequestContributions totalIssueContributions
     restrictedContributionsCount totalRepositoriesWithContributedCommits
     contributionCalendar { totalContributions weeks { contributionDays { date contributionCount } } }
-  } } }`, { from: w.fromISO, to: w.toISO }).viewer;
-const login = viewer.login;
+  } } }`, { login: asked, from: w.fromISO, to: w.toISO }).user;
+if (!user) { console.error(`No GitHub user "${asked}".`); process.exit(1); }
+const login = user.login; // GitHub's spelling, not the one typed
+const isViewer = login.toLowerCase() === viewer.toLowerCase();
 
 const PR_FIELDS = `... on PullRequest { number title url state isDraft createdAt mergedAt closedAt additions deletions changedFiles headRefName
   repository { nameWithOwner isPrivate isFork stargazerCount }
@@ -89,15 +94,15 @@ const reviewed = searchAll(`reviewed-by:${login} -author:${login} is:pr${vis}`, 
   firstReview: p.reviews.nodes[0] ? { state: p.reviews.nodes[0].state, at: p.reviews.nodes[0].submittedAt } : null,
 }));
 
-const c = viewer.contributionsCollection;
+const c = user.contributionsCollection;
 
 // Commits per day, per repo. A repo returns at most 100 days per query, so ask in chunks of 90 days.
 // Without --public-only this includes private repos you can see (counts only); with it, public repos only.
 const commitsByDay = {};
 for (let from = Date.parse(w.fromISO), to = Date.parse(w.toISO); from < to; from += 90 * 864e5) {
-  const r = gql(`query($from: DateTime!, $to: DateTime!) { viewer { contributionsCollection(from: $from, to: $to) {
+  const r = gql(`query($login: String!, $from: DateTime!, $to: DateTime!) { user(login: $login) { contributionsCollection(from: $from, to: $to) {
     commitContributionsByRepository(maxRepositories: 100) { repository { isPrivate } contributions(first: 100) { nodes { occurredAt commitCount } } } } } }`,
-    { from: new Date(from).toISOString(), to: new Date(Math.min(to, from + 90 * 864e5 - 1000)).toISOString() }).viewer.contributionsCollection;
+    { login, from: new Date(from).toISOString(), to: new Date(Math.min(to, from + 90 * 864e5 - 1000)).toISOString() }).user.contributionsCollection;
   for (const x of r.commitContributionsByRepository) if (!(opts["public-only"] && x.repository.isPrivate))
     for (const n of x.contributions.nodes) { const d = n.occurredAt.slice(0, 10); commitsByDay[d] = (commitsByDay[d] || 0) + n.commitCount; }
 }
@@ -110,7 +115,8 @@ if (opts["public-only"]) {
   pub = { commits: Object.values(commitsByDay).reduce((a, b) => a + b, 0), calendar };
 }
 const result = {
-  login, name: viewer.name, accountCreated: viewer.createdAt, window: { from: w.fromISO, to: w.toISO }, publicOnly: Boolean(opts["public-only"]),
+  // viewer: the gh account that collected this. When it is someone else, searches only reach private repos the viewer can read.
+  login, viewer, isViewer, name: user.name, accountCreated: user.createdAt, window: { from: w.fromISO, to: w.toISO }, publicOnly: Boolean(opts["public-only"]),
   totals: {
     prs: prs.length,
     merged: prs.filter((p) => p.mergedAt).length,
