@@ -10,6 +10,8 @@ npx skills add peelar/skills --skill rewind
 
 Your coding year as an RPG character sheet. Rewind reads your GitHub activity and your local agent threads (Claude Code, Codex, T3 Code) since January 1, labels your PRs, and assigns one of eight classes: Barbarian, Wizard, Monk, Paladin, Bard, Ranger, Rogue or Necromancer. It builds a self-contained page with your character card, the year in numbers, an activity heatmap and a few highlights, plus a share card and an optional 30-second video.
 
+<img src="assets/rewind.jpg" alt="A rewind page: name, class and level, a one-line summary of the year, and the class card with six stat bars" width="640">
+
 ```text
 /rewind
 ```
