@@ -1,5 +1,4 @@
 import { AbsoluteFill, Img, Sequence, interpolate, spring, useCurrentFrame, useVideoConfig, Easing } from "remotion";
-import { spriteGrid } from "../../template/sprites.js";
 
 // 30 s at 30 fps. Scene starts, in frames.
 const S = { intro: 0, reveal: 90, stats: 300, numbers: 480, heat: 690, outro: 810 };
@@ -47,16 +46,7 @@ const useIn = (delay = 0, damping = 14) => { const f = useCurrentFrame(), { fps 
 const Out = ({ children, len }) => { const f = useCurrentFrame(); return <AbsoluteFill style={{ opacity: interpolate(f, [len - 12, len], [1, 0], clamp) }}>{children}</AbsoluteFill>; };
 const Kicker = ({ children, style }) => <div style={{ font: `600 30px/1 ${MONO}`, letterSpacing: "0.28em", textTransform: "uppercase", color: DIM, ...style }}>{children}</div>;
 
-const Sprite = ({ R, size }) => {
-  if (R.hero.primary.art) return <Img src={R.hero.primary.art} style={{ width: size, height: size, objectFit: "cover", display: "block", borderRadius: 18 }} />;
-  const grid = spriteGrid(R.hero.primary.key, R.hero.primary.accent, R.hero.secondary.accent);
-  const px = size / 24;
-  return (
-    <div style={{ position: "relative", width: size, height: size }}>
-      {grid.flatMap((row, y) => row.map((c, x) => c && <div key={`${x}-${y}`} style={{ position: "absolute", left: (x + 2) * px, top: (y + 1) * px, width: px + 0.5, height: px + 0.5, background: `rgb(${c})` }} />))}
-    </div>
-  );
-};
+const Portrait = ({ R, size }) => <Img src={R.hero.primary.art} style={{ width: size, height: size, objectFit: "cover", display: "block", borderRadius: 18 }} />;
 
 const Intro = ({ R }) => {
   const f = useCurrentFrame();
@@ -86,7 +76,7 @@ const Reveal = ({ R }) => {
               <span style={{ width: 56, height: 56, borderRadius: 14, background: P.accent, color: BG, display: "grid", placeItems: "center", fontSize: 32 }}>{P.glyph}</span>
               {P.name.toUpperCase()}<span style={{ marginLeft: "auto", color: P.accent }}>LVL {R.hero.level}</span>
             </div>
-            <div style={{ borderRadius: 18, background: `radial-gradient(70% 60% at 50% 38%, ${P.accent}55, #0b0b11 80%)` }}><Sprite R={R} size={640} /></div>
+            <div style={{ borderRadius: 18, background: `radial-gradient(70% 60% at 50% 38%, ${P.accent}55, #0b0b11 80%)` }}><Portrait R={R} size={640} /></div>
           </div>
         </div>
         <div style={{ position: "absolute", top: 1180, left: 90, right: 90 }}>
@@ -184,7 +174,7 @@ const Outro = ({ R }) => {
   return (
     <AbsoluteFill style={{ alignItems: "center", justifyContent: "center", gap: 50, opacity: s }}>
       <div style={{ borderRadius: 30, padding: 14, background: `linear-gradient(150deg, ${P.accent}, #17171f 40%, ${R.hero.secondary.accent} 120%)`, transform: `scale(${0.8 + s * 0.2})` }}>
-        <div style={{ borderRadius: 20, background: "#0b0b11" }}><Sprite R={R} size={420} /></div>
+        <div style={{ borderRadius: 20, background: "#0b0b11" }}><Portrait R={R} size={420} /></div>
       </div>
       <div style={{ fontWeight: 900, fontSize: fitName(P.name, 880, 130), letterSpacing: "-0.05em", textTransform: "uppercase", lineHeight: 0.9 }}>{P.name}</div>
       <div style={{ font: `600 40px ${MONO}`, color: DIM }}>@{R.meta.login} · LVL {R.hero.level} · + {R.hero.secondary.name}</div>

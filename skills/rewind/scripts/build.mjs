@@ -4,9 +4,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import os from "node:os";
-import { execFileSync } from "node:child_process";
-import { args, outDir, readJSON, writeJSON, which } from "./lib.mjs";
+import { args, outDir, readJSON, writeJSON } from "./lib.mjs";
 import { CLASSES } from "./classes.mjs";
 
 const SKILL = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
@@ -54,17 +52,8 @@ const q = (f) => active[Math.floor(f * (active.length - 1))] ?? 0;
 const cuts = [q(0.25), q(0.5), q(0.75)];
 const level = (x) => (x <= 0 ? 0 : x <= cuts[0] ? 1 : x <= cuts[1] ? 2 : x <= cuts[2] ? 3 : 4);
 
-// Class portrait from template/art/<class>.(webp|jpg|png), embedded as a data URI (resized to 768 px where sips exists).
-function art(key) {
-  const file = ["webp", "jpg", "jpeg", "png"].map((ext) => path.join(SKILL, "template", "art", `${key}.${ext}`)).find((f) => fs.existsSync(f));
-  if (!file) return null;
-  let bytes = fs.readFileSync(file), mime = `image/${path.extname(file).slice(1).replace("jpg", "jpeg")}`;
-  if (which("sips")) {
-    const tmp = path.join(os.tmpdir(), `rewind-art-${key}.jpg`);
-    try { execFileSync("sips", ["-s", "format", "jpeg", "-s", "formatOptions", "82", "-Z", "768", file, "--out", tmp], { stdio: "ignore" }); bytes = fs.readFileSync(tmp); mime = "image/jpeg"; } catch { /* embed the original */ }
-  }
-  return `data:${mime};base64,${bytes.toString("base64")}`;
-}
+// Class portrait, shipped as template/art/<class>.jpg (768 px), embedded as a data URI.
+const art = (key) => `data:image/jpeg;base64,${fs.readFileSync(path.join(SKILL, "template", "art", `${key}.jpg`)).toString("base64")}`;
 const theme = (k, withArt = false) => ({ key: k, ...CLASSES[k], art: withArt ? art(k) : null });
 
 
@@ -124,7 +113,6 @@ if (errors.length) console.error(errors.join("\n"));
 
 writeJSON(path.join(dir, "rewind.json"), rewind);
 const tpl = fs.readFileSync(path.join(SKILL, "template", "rewind.html"), "utf8");
-const sprites = fs.readFileSync(path.join(SKILL, "template", "sprites.js"), "utf8").replace(/^export /gm, "");
-const html = tpl.replace("/*__SPRITES__*/", () => sprites).replace("__REWIND_JSON__", () => json.replace(/</g, "\\u003c"));
+const html = tpl.replace("__REWIND_JSON__", () => json.replace(/</g, "\\u003c"));
 fs.writeFileSync(path.join(dir, "rewind.html"), html);
 console.log(JSON.stringify({ wrote: [path.join(dir, "rewind.json"), path.join(dir, "rewind.html")], class: `${s.class.primary}/${s.class.secondary}`, modules: rewind.modules.map((m) => m.type), checkedSecrets: secrets.size }, null, 2));

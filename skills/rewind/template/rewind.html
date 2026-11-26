@@ -45,11 +45,8 @@ body::after { /* film grain */
 .card-h .lv { margin-left: auto; color: var(--accent); }
 .portrait { position: relative; aspect-ratio: 1; border-radius: 10px; overflow: hidden;
   background: radial-gradient(70% 60% at 50% 38%, color-mix(in srgb, var(--accent) 38%, #0b0b11), #0b0b11 80%); }
-.portrait::before { content: ""; position: absolute; inset: 0; background-image: linear-gradient(rgba(255,255,255,.035) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.035) 1px, transparent 1px); background-size: 12.5% 12.5%; }
-.portrait canvas { position: relative; width: 100%; height: 100%; image-rendering: pixelated; display: block; }
 .portrait img { position: relative; width: 100%; height: 100%; object-fit: cover; display: block; }
-.portrait.art::before { display: none; }
-.portrait.art::after { content: ""; position: absolute; inset: 0; box-shadow: inset 0 0 40px 12px #0b0b11; pointer-events: none; }
+.portrait::after { content: ""; position: absolute; inset: 0; box-shadow: inset 0 0 40px 12px #0b0b11; pointer-events: none; }
 .card-n { display: flex; justify-content: space-between; align-items: baseline; font: 600 13px var(--mono); color: var(--dim); }
 .card-n b { color: var(--ink); font-weight: 700; }
 .card-n .sec { color: var(--accent2); }
@@ -179,7 +176,7 @@ footer b { color: var(--ink); font-weight: 600; }
       <div class="card" id="card">
         <div class="card-in">
           <div class="card-h"><span class="g" data-k="glyph"></span><span data-k="class"></span><span class="lv" data-k="level"></span></div>
-          <div class="portrait"><canvas id="portrait" width="48" height="48"></canvas></div>
+          <div class="portrait"><img id="portrait" alt=""></div>
           <div class="card-n"><b data-k="login"></b><span class="sec" data-k="secondary"></span></div>
           <div class="statbars" id="stats"></div>
         </div>
@@ -353,10 +350,7 @@ function aura(canvas, theme) {
 try { aura($("#aura"), R.hero); } catch (e) { console.warn("aura disabled", e); }
 
 // ---------- Portrait: the class character as pixel art ----------
-/*__SPRITES__*/
-// A class portrait (template/art) when the build found one; the pixel figure otherwise.
-if (P.art) { $(".portrait").classList.add("art"); $("#portrait").replaceWith(h("img", { id: "portrait", src: P.art, alt: P.name })); }
-else { const ctx = $("#portrait").getContext("2d"); ctx.canvas.width = ctx.canvas.height = 96; drawSprite(ctx, P.key, P.accent, S.accent); }
+Object.assign($("#portrait"), { src: P.art, alt: P.name });
 
 // ---------- Card tilt + holo foil ----------
 {
@@ -383,7 +377,7 @@ $("#dl-card").onclick = () => {
   const fx = 160, fy = 200, fs = 760;
   x.fillStyle = P.accent; x.fillRect(fx - 12, fy - 12, fs + 24, fs + 24);
   x.fillStyle = "#0b0b11"; x.fillRect(fx, fy, fs, fs);
-  x.imageSmoothingEnabled = Boolean(P.art); x.drawImage($("#portrait"), fx, fy, fs, fs);
+  x.drawImage($("#portrait"), fx, fy, fs, fs);
   x.fillStyle = "#f4f4f6"; let size = 190; x.font = `900 ${size}px ${disp}`; while (x.measureText(P.name.toUpperCase()).width > W - 160) x.font = `900 ${(size -= 8)}px ${disp}`;
   x.fillText(P.name.toUpperCase(), 80, 1170);
   x.font = `600 34px ${mono}`; x.fillStyle = P.accent; x.fillText(`LVL ${R.hero.level}`, 80, 1240); x.fillStyle = S.accent; x.fillText(`+ ${S.name}`, 300, 1240);
