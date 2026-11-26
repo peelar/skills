@@ -26,7 +26,7 @@ Show one short summary of what discovery found (one line per source, plus the es
 | Private repos | on | off passes `--public-only` to `github.mjs` |
 | Public PR titles on the page | on | off passes `--hide-titles` to `build.mjs` |
 | Project folder names on the page | off | on passes `--show-projects` to `build.mjs` |
-| Video (30 s, vertical) | off | runs step 8; when `remotionReady` is false, say it installs Remotion once (~200 MB, brings its own ffmpeg). Remotion needs a paid company license at companies over 3 people |
+| Video (30 s, vertical) | off | runs step 8; when `remotionReady` is false, say it installs Remotion once (~200 MB, brings its own ffmpeg) |
 
 Put the year (default: current, Jan 1 to today) and the token estimate on the card as plain lines. Then run every remaining step without stopping.
 

@@ -10,7 +10,7 @@ Your coding year as an RPG character sheet. Rewind reads your GitHub activity an
 /rewind
 ```
 
-Agent threads are read as metadata only (timestamps, models, token counts). Private repositories appear as counts, never by name. The video uses [Remotion](https://www.remotion.dev/license), which needs a company license at companies of more than 3 people.
+Agent threads are read as metadata only (timestamps, models, token counts). Private repositories appear as counts, never by name.
 
 ## [Borg](skills/borg/SKILL.md)
 
