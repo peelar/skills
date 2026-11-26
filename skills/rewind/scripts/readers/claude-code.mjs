@@ -1,7 +1,7 @@
 // Claude Code: ~/.claude/projects/<project>/<sessionId>.jsonl, subagents in <sessionId>/subagents/*.jsonl
 import fs from "node:fs";
 import path from "node:path";
-import { HOME, jsonLines, walk, inWindow, activeMinutes } from "../lib.mjs";
+import { HOME, jsonLines, walk, inWindow, activeMinutes, spans, toolCategory, GENERIC_BRANCH } from "../lib.mjs";
 
 const ROOT = process.env.CLAUDE_CONFIG_DIR ? path.join(process.env.CLAUDE_CONFIG_DIR, "projects") : path.join(HOME, ".claude", "projects");
 
@@ -30,14 +30,17 @@ export function read(w) {
     const subagent = file.includes(`${path.sep}subagents${path.sep}`);
     let start, end, cwd, entrypoint, sessionId, prompts = 0;
     const stamps = [];
-    const models = {}, seen = new Set();
+    const models = {}, seen = new Set(), tools = {}, toolIds = new Set(), branches = new Set();
+    let unrestricted = 0;
     const tokens = { input: 0, output: 0, cached: 0 };
     for (const l of jsonLines(fs.readFileSync(file, "utf8"))) {
       if (!l.timestamp) continue;
       start ??= l.timestamp; end = l.timestamp; stamps.push(l.timestamp);
       cwd ??= l.cwd; entrypoint ??= l.entrypoint; sessionId ??= l.sessionId;
-      if (isPrompt(l)) prompts++;
+      if (l.gitBranch && !GENERIC_BRANCH.test(l.gitBranch)) branches.add(l.gitBranch);
+      if (isPrompt(l)) { prompts++; if (l.permissionMode === "bypassPermissions") unrestricted++; }
       const m = l.message;
+      if (l.type === "assistant" && Array.isArray(m?.content)) for (const b of m.content) if (b.type === "tool_use" && !toolIds.has(b.id)) { toolIds.add(b.id); const c = toolCategory(b.name); tools[c] = (tools[c] || 0) + 1; }
       if (l.type === "assistant" && m?.usage && !seen.has(m.id)) {
         seen.add(m.id);
         if (m.model && !m.model.startsWith("<")) models[m.model] = (models[m.model] || 0) + 1;
@@ -51,7 +54,7 @@ export function read(w) {
       tool, provider: "claude", nativeId: subagent ? path.basename(file, ".jsonl") : sessionId ?? path.basename(file, ".jsonl"),
       parentId: subagent ? sessionId : null, subagent, start, end, project: cwd ?? null,
       model: Object.entries(models).sort((a, b) => b[1] - a[1])[0]?.[0] ?? null,
-      prompts, tokens, activeMin: activeMinutes(stamps), via: entrypoint === "sdk-ts" || entrypoint === "sdk-py" ? "sdk" : "cli",
+      prompts, tokens, activeMin: activeMinutes(stamps), spans: spans(stamps), branches: [...branches], tools, trust: { turns: prompts, unrestricted }, via: entrypoint === "sdk-ts" || entrypoint === "sdk-py" ? "sdk" : "cli",
     });
   }
   return out;

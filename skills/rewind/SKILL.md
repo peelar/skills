@@ -38,7 +38,7 @@ Put the year (default: current, Jan 1 to today) and the token estimate on the ca
 Run in parallel:
 
 - `node scripts/github.mjs [--public-only]`: about a minute per 350 PRs.
-- `node scripts/agents.mjs` when agent threads are on. Reads metadata only (timestamps, folder, model, token counts), never message text.
+- `node scripts/agents.mjs` when agent threads are on. Reads metadata only (timestamps, folder, branch, model, token counts, tool names and permission mode), never message text.
 - When video is on and `remotionReady` is false: `pnpm install --ignore-workspace` (or `npm install`) in `video/`, in the background.
 
 ## 4. Label PRs

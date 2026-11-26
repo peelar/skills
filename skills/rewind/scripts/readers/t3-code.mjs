@@ -2,7 +2,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import { HOME, inWindow } from "../lib.mjs";
+import { HOME, inWindow, GENERIC_BRANCH } from "../lib.mjs";
 
 const DB = path.join(process.env.T3_HOME ?? path.join(HOME, ".t3"), "userdata", "statev2.sqlite");
 const PROVIDER = { claudeAgent: "claude", codex: "codex", antigravity: "antigravity" };
@@ -27,7 +27,7 @@ export function read(w) {
   if (!db) return [];
   const threads = db.prepare(`
     select t.thread_id id, t.default_provider provider, t.created_at start, t.updated_at end_, p.workspace_root root,
-      json_extract(t.payload_json, '$.modelSelection.model') model
+      json_extract(t.payload_json, '$.modelSelection.model') model, json_extract(t.payload_json, '$.branch') branch, t.runtime_mode mode
     from orchestration_v2_projection_threads t
     left join projection_projects p on p.project_id = t.project_id
     where t.deleted_at is null`).all();
@@ -41,10 +41,13 @@ export function read(w) {
       sum(json_extract(payload_json, '$.tokenUsage.cachedInputTokens')) cached,
       sum(json_extract(payload_json, '$.tokenUsage.outputTokens')) output
     from orchestration_v2_projection_provider_turns group by thread_id`).all();
+  const spanRows = db.prepare(`select thread_id id, cast(strftime('%s', started_at) as integer) a, cast(strftime('%s', completed_at) as integer) b
+    from orchestration_v2_projection_provider_turns where started_at is not null and completed_at is not null`).all();
   const subagentIds = new Set(safe(() => db.prepare("select child_thread_id id from orchestration_v2_projection_subagents").all().map((r) => r.id), []));
   db.close();
   const nativeBy = Map.groupBy(natives, (r) => r.id);
   const turnBy = new Map(turns.map((r) => [r.id, r]));
+  const spanBy = Map.groupBy(spanRows.filter((r) => r.b > r.a), (r) => r.id);
   return threads.filter((t) => inWindow(t.start, w)).map((t) => {
     const u = turnBy.get(t.id);
     return {
@@ -53,6 +56,8 @@ export function read(w) {
       imported: t.id.startsWith("import:"),
       subagent: subagentIds.has(t.id), start: t.start, end: u?.last ?? t.end_, project: t.root ?? null, model: t.model ?? null,
       prompts: u?.n ?? 0, activeMin: Math.round(u?.active ?? 0),
+      spans: (spanBy.get(t.id) ?? []).map((r) => [r.a, Math.min(r.b, r.a + 240 * 60)]), branches: t.branch && !GENERIC_BRANCH.test(t.branch) ? [t.branch] : [], tools: {},
+      trust: { turns: u?.n ?? 0, unrestricted: t.mode === "full-access" ? u?.n ?? 0 : 0 },
       tokens: { input: (u?.input ?? 0) - (u?.cached ?? 0), output: u?.output ?? 0, cached: u?.cached ?? 0 },
       via: "t3",
     };

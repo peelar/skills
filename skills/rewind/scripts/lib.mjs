@@ -73,6 +73,32 @@ export function activeMinutes(stamps, idle = 30) {
   return Math.round(ms / 60000);
 }
 
+/** Active stretches as [startSec, endSec] pairs, split wherever the gap between events exceeds `idle` minutes. */
+export function spans(stamps, idle = 30) {
+  const out = [];
+  for (const iso of stamps) {
+    const t = Math.round(Date.parse(iso) / 1000), last = out.at(-1);
+    if (Number.isNaN(t)) continue;
+    if (last && t - last[1] <= idle * 60) last[1] = Math.max(last[1], t); else out.push([t, t]);
+  }
+  return out.filter(([a, b]) => b > a);
+}
+
+// Branches that say nothing about which PR a session worked on.
+export const GENERIC_BRANCH = /^(HEAD|main|master|develop|dev|trunk|staging|production)$/;
+
+/** Agent tool names grouped into a few plain categories; MCP tool names stay out (they can name private services). */
+export function toolCategory(name) {
+  if (!name) return null;
+  if (name.startsWith("mcp__") || name.includes("__")) return "mcp";
+  if (/^(Bash|BashOutput|KillShell|exec|exec_command|shell|local_shell|write_stdin|unified_exec|js|python)$/i.test(name)) return "shell";
+  if (/^(Edit|MultiEdit|Write|NotebookEdit|apply_patch|edit|write_file)$/i.test(name)) return "edit";
+  if (/^(Read|Grep|Glob|LS|view_image|read_file|list_dir|grep|find)$/i.test(name)) return "read";
+  if (/^(WebFetch|WebSearch|web_search|web_fetch|fetch)$/i.test(name)) return "web";
+  if (/^(Agent|Task|spawn_agent|send_input|wait_agent|delegate)$/i.test(name)) return "subagent";
+  return "other";
+}
+
 export const dayKey = (iso) => iso.slice(0, 10);
 export const sum = (xs, f = (x) => x) => xs.reduce((a, x) => a + (f(x) || 0), 0);
 

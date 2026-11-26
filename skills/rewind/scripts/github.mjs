@@ -30,14 +30,18 @@ const viewer = gql(`query($from: DateTime!, $to: DateTime!) { viewer { login nam
   } } }`, { from: w.fromISO, to: w.toISO }).viewer;
 const login = viewer.login;
 
-const PR_FIELDS = `... on PullRequest { number title url state isDraft createdAt mergedAt closedAt additions deletions changedFiles
+const PR_FIELDS = `... on PullRequest { number title url state isDraft createdAt mergedAt closedAt additions deletions changedFiles headRefName
   repository { nameWithOwner isPrivate isFork stargazerCount }
   labels(first: 10) { nodes { name } }
-  comments { totalCount } reviews { totalCount } commits { totalCount }
-  files(first: 40) { nodes { path } } }`;
+  comments { totalCount } reviews(first: 30) { totalCount nodes { author { __typename } } }
+  commits(first: 30) { totalCount nodes { commit { messageBody } } }
+  files(first: 100) { nodes { path } } }`;
+
+// A commit trailer or footer naming a coding agent. Only this yes/no is kept, never the message.
+const AGENT_TRAILER = /co-authored-by:[^\n]*(claude|codex|copilot|cursor|devin|gemini|jules|openai|anthropic)|generated with \[?(claude|codex)/i;
 
 // Search caps at 1000 hits per query, so walk month by month (and halve a month if it is still too big).
-function searchAll(q) {
+function searchAll(q, fields = PR_FIELDS) {
   const out = [];
   const ranges = [];
   for (let d = new Date(w.from); d < w.to; d = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1))) {
@@ -50,7 +54,7 @@ function searchAll(q) {
     let after = null, first = true;
     do {
       const r = gql(`query($q: String!, $after: String) { search(type: ISSUE, query: $q, first: 50, after: $after) {
-        issueCount pageInfo { hasNextPage endCursor } nodes { ${PR_FIELDS} } } }`, after ? { q: query, after } : { q: query }).search;
+        issueCount pageInfo { hasNextPage endCursor } nodes { ${fields} } } }`, after ? { q: query, after } : { q: query }).search;
       if (first && r.issueCount > 1000) { const mid = new Date((a.getTime() + b.getTime()) / 2); ranges.unshift([a, mid], [mid, b]); break; }
       first = false;
       out.push(...r.nodes.filter((n) => n.number));
@@ -70,8 +74,18 @@ const prs = searchAll(`author:${login} is:pr${vis}`).map((p) => ({
   title: p.title, url: p.url, state: p.state, draft: p.isDraft,
   createdAt: p.createdAt, mergedAt: p.mergedAt, closedAt: p.closedAt,
   additions: p.additions, deletions: p.deletions, changedFiles: p.changedFiles,
-  labels: p.labels.nodes.map((l) => l.name), comments: p.comments.totalCount, reviews: p.reviews.totalCount, commits: p.commits.totalCount,
-  paths: p.files?.nodes.map((f) => f.path) ?? [],
+  labels: p.labels.nodes.map((l) => l.name), comments: p.comments.totalCount, commits: p.commits.totalCount,
+  reviews: p.reviews.totalCount, botReviews: p.reviews.nodes.filter((n) => n.author?.__typename === "Bot").length,
+  agentCoAuthored: p.commits.nodes.some((n) => AGENT_TRAILER.test(n.commit.messageBody)),
+  branch: p.headRefName, paths: p.files?.nodes.map((f) => f.path) ?? [],
+}));
+
+// PRs by others that you reviewed: who wrote them (kept locally; the page shows counts only) and your first review.
+const reviewed = searchAll(`reviewed-by:${login} -author:${login} is:pr${vis}`, `... on PullRequest { number createdAt repository { nameWithOwner isPrivate }
+  author { __typename login } reviews(author: "${login}", first: 1) { nodes { state submittedAt } } }`).map((p) => ({
+  repo: p.repository.nameWithOwner, private: p.repository.isPrivate, createdAt: p.createdAt,
+  author: p.author?.login ?? null, authorBot: p.author?.__typename === "Bot",
+  firstReview: p.reviews.nodes[0] ? { state: p.reviews.nodes[0].state, at: p.reviews.nodes[0].submittedAt } : null,
 }));
 
 const c = viewer.contributionsCollection;
@@ -101,7 +115,7 @@ const result = {
     merged: prs.filter((p) => p.mergedAt).length,
     commits: pub ? pub.commits : c.totalCommitContributions,
     // Distinct PRs by others you reviewed. GitHub's review-contribution total is lower and not used: it counts by its own graph rules.
-    reviewedPrs: count(`reviewed-by:${login} -author:${login} is:pr created:${range}${vis}`),
+    reviewedPrs: reviewed.length,
     issues: count(`author:${login} is:issue created:${range}${vis}`),
     privateContributions: opts["public-only"] ? 0 : c.restrictedContributionsCount,
     repos: new Set(prs.map((p) => p.repo)).size,
@@ -111,6 +125,7 @@ const result = {
   commitsByDay,
   calendar: pub ? Object.fromEntries(c.contributionCalendar.weeks.flatMap((wk) => wk.contributionDays.map((d) => [d.date, pub.calendar[d.date] ?? 0]))) : Object.fromEntries(c.contributionCalendar.weeks.flatMap((wk) => wk.contributionDays.map((d) => [d.date, d.contributionCount]))),
   prs,
+  reviewed,
 };
 
 const dir = outDir(opts);
