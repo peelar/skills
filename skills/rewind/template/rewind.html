@@ -35,14 +35,16 @@ body::after { /* film grain */
 
 /* character card */
 .stage { perspective: 1100px; display: grid; place-items: center; }
-.card { --rx: 0deg; --ry: 0deg; --mx: 50%; --my: 50%; position: relative; width: min(400px, 88vw); aspect-ratio: 5 / 7.2; border-radius: 22px; padding: 10px;
-  transform: rotateX(var(--rx)) rotateY(var(--ry)); transform-style: preserve-3d; transition: transform .25s ease-out;
+.card { --rx: 0deg; --ry: 0deg; --tx: 0px; --ty: 0px; --mx: 50%; --my: 50%; cursor: grab; touch-action: none; user-select: none; position: relative; width: min(400px, 88vw); aspect-ratio: 5 / 7.2; border-radius: 22px; padding: 10px;
+  transform: translate3d(var(--tx), var(--ty), 0) rotateX(var(--rx)) rotateY(var(--ry)); transform-style: preserve-3d;
   background: linear-gradient(150deg, var(--accent) 0%, #17171f 30%, #0d0d13 65%, var(--accent2) 120%);
   box-shadow: 0 40px 120px -30px color-mix(in srgb, var(--accent) 55%, transparent), 0 0 0 1px rgba(255,255,255,.06) inset; }
 .card-in { position: relative; height: 100%; border-radius: 14px; background: #0b0b11; padding: 16px 16px 18px; display: flex; flex-direction: column; gap: 12px; overflow: hidden; }
 .card-h { display: flex; align-items: center; gap: 10px; font: 800 15px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; }
 .card-h .g { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 8px; background: var(--accent); color: var(--bg); font-size: 17px; }
 .card-h .lv { margin-left: auto; color: var(--accent); }
+.card.drag { cursor: grabbing; }
+.portrait img { -webkit-user-drag: none; pointer-events: none; }
 .portrait { position: relative; aspect-ratio: 1; border-radius: 10px; overflow: hidden;
   background: radial-gradient(70% 60% at 50% 38%, color-mix(in srgb, var(--accent) 38%, #0b0b11), #0b0b11 80%); }
 .portrait img { position: relative; width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -55,7 +57,9 @@ body::after { /* film grain */
 .glare { background: radial-gradient(40% 32% at var(--mx) var(--my), rgba(255,255,255,.22), transparent 70%); mix-blend-mode: overlay; }
 .kicker { font: 600 13px/1 var(--mono); letter-spacing: .28em; text-transform: uppercase; color: var(--dim); display: flex; gap: 14px; align-items: center; }
 .kicker b { color: var(--accent); font-weight: 600; }
-.cls { white-space: nowrap; font-weight: 900; font-size: clamp(64px, 10.5vw, 170px); line-height: .82; letter-spacing: -.055em; margin: 28px 0 10px; text-transform: uppercase;
+.who { white-space: nowrap; font-weight: 800; font-size: clamp(44px, 6.4vw, 104px); line-height: .95; letter-spacing: -.045em; margin: 26px 0 0; }
+.as { font: 600 clamp(14px, 1.5vw, 18px)/1 var(--mono); letter-spacing: .2em; text-transform: uppercase; color: var(--dim); margin: 22px 0 0; }
+.cls { white-space: nowrap; font-weight: 900; font-size: clamp(56px, 8.4vw, 136px); line-height: .82; letter-spacing: -.055em; margin: 12px 0 12px; text-transform: uppercase;
   background: linear-gradient(180deg, var(--ink) 30%, color-mix(in srgb, var(--accent) 70%, var(--ink))); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .multi { font: 600 clamp(16px, 2vw, 22px)/1.2 var(--mono); color: var(--dim); display: flex; gap: 16px; align-items: baseline; flex-wrap: wrap; }
 .multi .lvl { color: var(--bg); background: var(--accent); padding: 4px 10px; border-radius: 4px; font-weight: 800; }
@@ -168,8 +172,10 @@ footer b { color: var(--ink); font-weight: 600; }
   <canvas id="aura"></canvas>
   <div class="wrap">
     <div>
-      <div class="kicker"><b>Rewind <span data-k="year"></span></b><span data-k="login"></span><span data-k="span"></span></div>
-      <h1 class="cls" data-k="class"></h1>
+      <div class="kicker"><b>Rewind <span data-k="year"></span></b><span data-k="span"></span></div>
+      <h1 class="who" data-k="who"></h1>
+      <p class="as" data-k="as"></p>
+      <div class="cls" data-k="class"></div>
       <div class="multi"><span class="lvl" data-k="level"></span><span>multiclass</span><span class="sec" data-k="secondary"></span></div>
       <p class="epithet" data-k="epithet"></p>
       <p class="flavor" data-k="flavor"></p>
@@ -179,7 +185,7 @@ footer b { color: var(--ink); font-weight: 600; }
         <div class="card-in">
           <div class="card-h"><span class="g" data-k="glyph"></span><span data-k="class"></span><span class="lv" data-k="level"></span></div>
           <div class="portrait"><img id="portrait" alt=""></div>
-          <div class="card-n"><b data-k="login"></b><span class="sec" data-k="secondary"></span></div>
+          <div class="card-n"><b data-k="who"></b><span class="sec" data-k="secondary"></span></div>
           <div class="statbars" id="stats"></div>
         </div>
         <div class="foil"></div><div class="glare"></div>
@@ -218,10 +224,11 @@ document.documentElement.style.setProperty("--accent2", S.accent);
 document.title = `Rewind ${R.meta.year} · ${R.meta.login} · ${P.name}`;
 const dfmt = (iso) => new Date(iso).toLocaleDateString("en", { month: "short", day: "numeric" });
 const span = `${dfmt(R.meta.from)} – ${dfmt(R.meta.to)} ${R.meta.year}`;
-const text = { year: R.meta.year, login: "@" + R.meta.login, span, class: P.name, secondary: S.glyph + " " + S.name, level: "LVL " + R.hero.level, glyph: P.glyph, epithet: R.hero.epithet, flavor: R.hero.flavor ?? P.tagline };
+const who = R.meta.name || "@" + R.meta.login;
+const text = { year: R.meta.year, login: "@" + R.meta.login, who, as: `${R.meta.name ? "@" + R.meta.login + " · " : ""}your ${R.meta.year}, played as a`, span, class: P.name, secondary: S.glyph + " " + S.name, level: "LVL " + R.hero.level, glyph: P.glyph, epithet: R.hero.epithet, flavor: R.hero.flavor ?? P.tagline };
 document.querySelectorAll("[data-k]").forEach((el) => (el.textContent = text[el.dataset.k] ?? ""));
-// Long class names (NECROMANCER) shrink to fit their column.
-const fit = () => { const el = $(".cls"); el.style.fontSize = ""; const max = el.parentElement.clientWidth; let size = parseFloat(getComputedStyle(el).fontSize); while (el.scrollWidth > max && size > 32) el.style.fontSize = `${(size -= 2)}px`; };
+// Long names and long class names (NECROMANCER) shrink to fit their column.
+const fit = () => { for (const el of [$(".who"), $(".cls")]) { el.style.fontSize = ""; const max = el.parentElement.clientWidth; let size = parseFloat(getComputedStyle(el).fontSize); while (el.scrollWidth > max && size > 28) el.style.fontSize = `${(size -= 2)}px`; } };
 fit(); addEventListener("resize", fit); document.fonts?.ready.then(fit);
 
 // Stat bars
@@ -355,15 +362,35 @@ try { aura($("#aura"), R.hero); } catch (e) { console.warn("aura disabled", e); 
 // ---------- Portrait: the class character as pixel art ----------
 Object.assign($("#portrait"), { src: P.art, alt: P.name });
 
-// ---------- Card tilt + holo foil ----------
+// ---------- Card: hover tilts it, dragging grabs and turns it, letting go springs it back ----------
 {
-  const card = $("#card");
-  const move = (e) => { const r = card.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
-    card.style.setProperty("--ry", `${(x - .5) * 22}deg`); card.style.setProperty("--rx", `${(.5 - y) * 18}deg`);
-    card.style.setProperty("--mx", `${x * 100}%`); card.style.setProperty("--my", `${y * 100}%`); };
-  card.addEventListener("pointermove", move);
-  card.addEventListener("pointerleave", () => { for (const [k, v] of [["--rx", "0deg"], ["--ry", "0deg"], ["--mx", "50%"], ["--my", "50%"]]) card.style.setProperty(k, v); });
-  if (!matchMedia("(pointer: fine)").matches) { let t = 0; const idle = () => { t += .01; card.style.setProperty("--mx", `${50 + Math.sin(t) * 40}%`); card.style.setProperty("--my", `${50 + Math.cos(t * .7) * 40}%`); requestAnimationFrame(idle); }; idle(); }
+  const card = $("#card"), keys = ["rx", "ry", "tx", "ty"];
+  const cur = { rx: 0, ry: 0, tx: 0, ty: 0 }, vel = { rx: 0, ry: 0, tx: 0, ty: 0 }, target = { rx: 0, ry: 0, tx: 0, ty: 0 };
+  const clamp = (v, m) => Math.max(-m, Math.min(m, v));
+  let drag = null, running = false;
+  const foil = (e) => { const r = card.getBoundingClientRect(); card.style.setProperty("--mx", `${((e.clientX - r.left) / r.width) * 100}%`); card.style.setProperty("--my", `${((e.clientY - r.top) / r.height) * 100}%`); };
+  const tick = () => {
+    let moving = false;
+    for (const k of keys) {
+      vel[k] = (vel[k] + (target[k] - cur[k]) * (drag ? .3 : .09)) * (drag ? .55 : .82); cur[k] += vel[k];
+      if (Math.abs(vel[k]) > .01 || Math.abs(target[k] - cur[k]) > .01) moving = true;
+    }
+    card.style.setProperty("--rx", `${cur.rx}deg`); card.style.setProperty("--ry", `${cur.ry}deg`);
+    card.style.setProperty("--tx", `${cur.tx}px`); card.style.setProperty("--ty", `${cur.ty}px`);
+    running = moving; if (moving) requestAnimationFrame(tick);
+  };
+  const go = () => { if (!running) { running = true; requestAnimationFrame(tick); } };
+  card.addEventListener("pointerdown", (e) => { drag = { x: e.clientX, y: e.clientY }; card.setPointerCapture(e.pointerId); card.classList.add("drag"); });
+  card.addEventListener("pointermove", (e) => {
+    foil(e);
+    if (drag) { const dx = e.clientX - drag.x, dy = e.clientY - drag.y; Object.assign(target, { ry: clamp(dx * .35, 55), rx: clamp(-dy * .3, 40), tx: clamp(dx * .35, 120), ty: clamp(dy * .35, 120) }); }
+    else { const r = card.getBoundingClientRect(); Object.assign(target, { ry: ((e.clientX - r.left) / r.width - .5) * 22, rx: (.5 - (e.clientY - r.top) / r.height) * 18, tx: 0, ty: 0 }); }
+    go();
+  });
+  const release = () => { drag = null; card.classList.remove("drag"); Object.assign(target, { rx: 0, ry: 0, tx: 0, ty: 0 }); go(); };
+  card.addEventListener("pointerup", release); card.addEventListener("pointercancel", release);
+  card.addEventListener("pointerleave", () => { if (!drag) { release(); card.style.setProperty("--mx", "50%"); card.style.setProperty("--my", "50%"); } });
+  if (!matchMedia("(pointer: fine)").matches) { let t = 0; const idle = () => { t += .01; if (!drag) { card.style.setProperty("--mx", `${50 + Math.sin(t) * 40}%`); card.style.setProperty("--my", `${50 + Math.cos(t * .7) * 40}%`); } requestAnimationFrame(idle); }; idle(); }
 }
 
 // ---------- Share card (1080x1920), drawn on a 2D canvas so it needs no libraries ----------
