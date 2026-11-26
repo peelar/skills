@@ -91,14 +91,17 @@ const rewind = {
     stats: s.stats,
   },
   numbers: [
-    { label: "Pull requests", value: g.prs, sub: `${g.merged} merged` },
-    { label: "Commits", value: g.commits, sub: g.privateContributions ? `+${g.privateContributions.toLocaleString("en")} private contributions of all kinds` : undefined },
+    // PRs come from search, so they include private repos this gh account can read. Commits include private repos only
+    // when GitHub shares them (privateCommits); its private contribution count overlaps both, so it sits on the heatmap.
+    { label: "Pull requests", value: g.prs, sub: `${g.merged.toLocaleString("en")} merged${g.privatePrs ? ` · ${g.privatePrs.toLocaleString("en")} private` : ""}` },
+    { label: "Commits", value: g.commits, sub: gh.publicOnly || g.privateCommits == null ? undefined : g.privateCommits ? `${g.privateCommits.toLocaleString("en")} in private repos` : "public repos only" },
     { label: "PRs reviewed", value: g.reviewedPrs },
     // A few giant PRs (migrations, generated code) dominate line totals, so the typical PR size sits underneath.
     { label: "Lines changed", value: g.additions + g.deletions, sub: s.pace?.medianPrLines != null ? `median PR: ${s.pace.medianPrLines.toLocaleString("en")} lines` : undefined },
     ...(withAgents ? [{ label: "Agent sessions", value: s.agents.totals.sessions, sub: agentsSince ? `since ${agentsSince}` : `${s.agents.totals.prompts.toLocaleString("en")} prompts` }] : []),
   ],
-  heatmap: { days: Object.fromEntries(days.map(([d, x, v]) => [d, { l: level(x), gh: v.gh, a: withAgents ? v.agents : 0 }])), streak: s.streak },
+  // GitHub's calendar includes private contributions it counts without detail (only for people who share that count).
+  heatmap: { days: Object.fromEntries(days.map(([d, x, v]) => [d, { l: level(x), gh: v.gh, a: withAgents ? v.agents : 0 }])), streak: s.streak, privateContributions: gh.publicOnly ? 0 : g.privateContributions || 0 },
   modules: modules.map((m) => ({ ...m, data: moduleData(m.type) })),
 };
 

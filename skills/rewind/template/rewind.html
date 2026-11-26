@@ -278,7 +278,7 @@ const countUp = (el) => { if (el.dataset.done) return; const to = +el.dataset.to
     $("#heat").append(h("i", { className: k > today ? "future" : "", style: `grid-row:${(i % 7) + 2};grid-column:${col}`, "data-l": String(v?.l ?? 0), title: `${k}: ${v?.gh ?? 0} contributions${R.meta.agents ? `, ${v?.a ?? 0} agent sessions` : ""}` }));
   }
   const st = R.heatmap.streak;
-  $("#heatnote").textContent = `${active} active days · longest streak ${st.length} days`;
+  $("#heatnote").textContent = `${active} active days · longest streak ${st.length} days` + (R.heatmap.privateContributions ? ` · includes ${fmt(R.heatmap.privateContributions)} private contributions GitHub counts without detail` : "");
   $("#heatspan").textContent = st.length ? `${dfmt(st.start)} → ${dfmt(st.end)}` : "";
 }
 

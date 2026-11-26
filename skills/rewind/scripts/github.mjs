@@ -97,14 +97,16 @@ const reviewed = searchAll(`reviewed-by:${login} -author:${login} is:pr${vis}`, 
 const c = user.contributionsCollection;
 
 // Commits per day, per repo. A repo returns at most 100 days per query, so ask in chunks of 90 days.
-// Without --public-only this includes private repos you can see (counts only); with it, public repos only.
+// GitHub lists a private repo here only when it shares that repo's commits with this token; often it does not,
+// even for your own, and counts them only in restrictedContributionsCount. privateCommits says which case this is.
 const commitsByDay = {};
+let privateCommits = 0;
 for (let from = Date.parse(w.fromISO), to = Date.parse(w.toISO); from < to; from += 90 * 864e5) {
   const r = gql(`query($login: String!, $from: DateTime!, $to: DateTime!) { user(login: $login) { contributionsCollection(from: $from, to: $to) {
     commitContributionsByRepository(maxRepositories: 100) { repository { isPrivate } contributions(first: 100) { nodes { occurredAt commitCount } } } } } }`,
     { login, from: new Date(from).toISOString(), to: new Date(Math.min(to, from + 90 * 864e5 - 1000)).toISOString() }).user.contributionsCollection;
   for (const x of r.commitContributionsByRepository) if (!(opts["public-only"] && x.repository.isPrivate))
-    for (const n of x.contributions.nodes) { const d = n.occurredAt.slice(0, 10); commitsByDay[d] = (commitsByDay[d] || 0) + n.commitCount; }
+    for (const n of x.contributions.nodes) { const d = n.occurredAt.slice(0, 10); commitsByDay[d] = (commitsByDay[d] || 0) + n.commitCount; if (x.repository.isPrivate) privateCommits += n.commitCount; }
 }
 
 // contributionsCollection totals and the calendar include private repos. With --public-only, rebuild them from public commits and PRs.
@@ -121,6 +123,8 @@ const result = {
     prs: prs.length,
     merged: prs.filter((p) => p.mergedAt).length,
     commits: pub ? pub.commits : c.totalCommitContributions,
+    privateCommits,
+    privatePrs: prs.filter((p) => p.private).length,
     // Distinct PRs by others you reviewed. GitHub's review-contribution total is lower and not used: it counts by its own graph rules.
     reviewedPrs: reviewed.length,
     issues: count(`author:${login} is:issue created:${range}${vis}`),
