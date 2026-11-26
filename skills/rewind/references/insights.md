@@ -33,13 +33,14 @@ The build truncates anything longer, so write to the limit.
 | `records` | biggest PR, most discussed, longest road to merge, biggest deletion | almost always |
 | `categories` | split of PR labels | the split is lopsided or surprising |
 | `timeline` | PRs (and agent sessions) per month | the year has a clear shape: a ramp, a gap, a spike |
+| `week` | commits, PRs opened and agent sessions by day of the week | almost always: everyone has a rhythm, and weekend work is a story |
 | `clock` | activity by hour, late-night and weekend merges | late-night or weekend numbers stand out |
 | `repos` | top repositories by PR count | work spread across many repos |
 | `nemesis` | the file touched by the most PRs | one file dominates |
 | `plotTwists` | three short facts, `items` ≤ 160 chars each | you found three genuinely surprising facts |
 | `custom` | `title` (40), `value` (16), `text` (200) | one strong number no other module shows |
 
-Modules lay out two per row; a half-width module left without a partner spans the row. `agents`, `records` and `plotTwists` always span the row.
+Modules lay out two per row; a half-width module left without a partner spans the row. `agents`, `records`, `week` and `plotTwists` always span the row.
 
 ## Deeper look
 

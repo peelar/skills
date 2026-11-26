@@ -21,7 +21,7 @@ const agentsSince = withAgents && s.agents.coverage?.from && Date.parse(s.agents
   ? new Date(s.agents.coverage.from).toLocaleDateString("en", { month: "short", day: "numeric", timeZone: "UTC" }) : null;
 
 // --- Insight slots: the only free text the agent writes. Lengths are capped so the layout holds.
-const MODULES = ["agents", "selfFix", "records", "repos", "timeline", "clock", "categories", "nemesis", "plotTwists", "custom"];
+const MODULES = ["agents", "selfFix", "records", "repos", "timeline", "week", "clock", "categories", "nemesis", "plotTwists", "custom"];
 const cap = (v, n) => (typeof v === "string" ? v.trim().slice(0, n) : undefined);
 const errors = [];
 const modules = (insights.modules ?? ["selfFix", "records", "timeline", ...(withAgents ? ["agents"] : [])].map((type) => ({ type })))
@@ -98,6 +98,7 @@ function moduleData(type) {
     case "records": return Object.fromEntries(Object.entries(s.records).map(([k, r]) => [k, safeRef(r)]));
     case "repos": return { total: s.repoCount, rows: s.repos.map((r) => (r.hidden ? { hidden: true, label: "Private repo", count: r.count } : { hidden: false, label: r.repo, count: r.count })) };
     case "timeline": return { prs: s.timing.prByMonth, agents: withAgents ? s.agents.byMonth : null };
+    case "week": return { commits: s.timing.commitsByWeekday, prs: s.timing.prByWeekday, agents: withAgents ? s.agents.byWeekday : null };
     case "clock": return { prByHour: s.timing.prByHour, agentByHour: withAgents ? s.agents.byHour : null, lateNightMerges: s.timing.lateNightMerges, weekendMerges: s.timing.weekendMerges, prByWeekday: s.timing.prByWeekday };
     case "categories": return s.categories;
     case "nemesis": return s.nemesis;

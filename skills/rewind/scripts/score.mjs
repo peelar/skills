@@ -96,6 +96,8 @@ const result = {
     lateNightMerges: lateNight.length, weekendMerges: weekend.length, medianHoursToMerge: stats.DEX.raw,
     prByHour: Array.from({ length: 24 }, (_, h) => prs.filter((p) => local(p.createdAt).hour === h).length),
     prByWeekday: Array.from({ length: 7 }, (_, d) => prs.filter((p) => local(p.createdAt).weekday === d).length),
+    // GitHub reports commit days as dates, so the weekday comes from the date itself (0 = Sunday, like local()).
+    commitsByWeekday: Object.entries(gh.commitsByDay ?? {}).reduce((acc, [d, c]) => { acc[new Date(`${d}T12:00:00Z`).getUTCDay()] += c; return acc; }, [0, 0, 0, 0, 0, 0, 0]),
     busiestMonth: Object.entries(byMonth).sort((a, b) => b[1] - a[1])[0] ?? null,
     prByMonth: byMonth,
   },

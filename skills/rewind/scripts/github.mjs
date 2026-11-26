@@ -76,19 +76,23 @@ const prs = searchAll(`author:${login} is:pr${vis}`).map((p) => ({
 
 const c = viewer.contributionsCollection;
 
-// contributionsCollection totals and the calendar include private repos. With --public-only, rebuild them per repo.
+// Commits per day, per repo. A repo returns at most 100 days per query, so ask in chunks of 90 days.
+// Without --public-only this includes private repos you can see (counts only); with it, public repos only.
+const commitsByDay = {};
+for (let from = Date.parse(w.fromISO), to = Date.parse(w.toISO); from < to; from += 90 * 864e5) {
+  const r = gql(`query($from: DateTime!, $to: DateTime!) { viewer { contributionsCollection(from: $from, to: $to) {
+    commitContributionsByRepository(maxRepositories: 100) { repository { isPrivate } contributions(first: 100) { nodes { occurredAt commitCount } } } } } }`,
+    { from: new Date(from).toISOString(), to: new Date(Math.min(to, from + 90 * 864e5 - 1000)).toISOString() }).viewer.contributionsCollection;
+  for (const x of r.commitContributionsByRepository) if (!(opts["public-only"] && x.repository.isPrivate))
+    for (const n of x.contributions.nodes) { const d = n.occurredAt.slice(0, 10); commitsByDay[d] = (commitsByDay[d] || 0) + n.commitCount; }
+}
+
+// contributionsCollection totals and the calendar include private repos. With --public-only, rebuild them from public commits and PRs.
 let pub = null;
 if (opts["public-only"]) {
-  const r = gql(`query($from: DateTime!, $to: DateTime!) { viewer { contributionsCollection(from: $from, to: $to) {
-    commitContributionsByRepository(maxRepositories: 100) { repository { isPrivate } contributions(first: 100) { totalCount nodes { occurredAt commitCount } } } } } }`, { from: w.fromISO, to: w.toISO }).viewer.contributionsCollection;
-  const commits = r.commitContributionsByRepository.filter((x) => !x.repository.isPrivate);
-  const calendar = {};
-  for (const x of commits) for (const n of x.contributions.nodes) { const d = n.occurredAt.slice(0, 10); calendar[d] = (calendar[d] || 0) + n.commitCount; }
+  const calendar = { ...commitsByDay };
   for (const p of prs) { const d = p.createdAt.slice(0, 10); calendar[d] = (calendar[d] || 0) + 1; }
-  pub = {
-    commits: commits.reduce((a, x) => a + x.contributions.nodes.reduce((b, n) => b + n.commitCount, 0), 0),
-    calendar,
-  };
+  pub = { commits: Object.values(commitsByDay).reduce((a, b) => a + b, 0), calendar };
 }
 const result = {
   login, name: viewer.name, accountCreated: viewer.createdAt, window: { from: w.fromISO, to: w.toISO }, publicOnly: Boolean(opts["public-only"]),
@@ -104,6 +108,7 @@ const result = {
     additions: prs.reduce((a, p) => a + p.additions, 0),
     deletions: prs.reduce((a, p) => a + p.deletions, 0),
   },
+  commitsByDay,
   calendar: pub ? Object.fromEntries(c.contributionCalendar.weeks.flatMap((wk) => wk.contributionDays.map((d) => [d.date, pub.calendar[d.date] ?? 0]))) : Object.fromEntries(c.contributionCalendar.weeks.flatMap((wk) => wk.contributionDays.map((d) => [d.date, d.contributionCount]))),
   prs,
 };

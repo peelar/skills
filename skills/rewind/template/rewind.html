@@ -123,6 +123,15 @@ section.block { padding: 96px 0; border-top: 1px solid var(--line); }
 .kv { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 20px; margin-top: 8px; }
 .kv .v { font: 800 32px/1 var(--mono); letter-spacing: -.04em; }
 .kv .l { font: 11px var(--mono); letter-spacing: .18em; text-transform: uppercase; color: var(--dim); margin-top: 6px; }
+.week { display: grid; grid-template-columns: 130px repeat(7, 1fr); gap: 10px 14px; align-items: end; }
+.week .wd { font: 11px var(--mono); color: var(--dim); text-align: center; letter-spacing: .1em; text-transform: uppercase; }
+.week .wl { font: 12px var(--mono); color: var(--dim); align-self: center; }
+.week .wc { height: 72px; display: flex; flex-direction: column; justify-content: flex-end; align-items: stretch; gap: 6px; }
+.week .wc i { background: var(--faint); border-radius: 2px 2px 0 0; min-height: 2px; }
+.week .wc.hot i { background: var(--accent); }
+.week .wc b { font: 600 12px var(--mono); text-align: center; color: var(--dim); }
+.week .wc.hot b { color: var(--ink); }
+@media (max-width: 860px) { .week { grid-template-columns: 90px repeat(7, 1fr); gap: 8px; } }
 .bars { display: flex; align-items: flex-end; gap: 4px; height: 140px; margin-top: 10px; }
 .bars div { flex: 1; background: var(--faint); border-radius: 2px 2px 0 0; position: relative; min-height: 2px; }
 .bars div.hot { background: var(--accent); }
@@ -299,6 +308,17 @@ const RENDER = {
   repos: (d) => { const rows = d.rows.slice(0, 8), max = Math.max(...rows.map((r) => r.count)); return { idx: "Territory", title: "Where you spent the year", body: [h("p", { className: "note lead" }, `PRs you opened per repository, top ${rows.length} of ${d.total}`), h("div", { className: "rows" }, rows.map((r) => h("div", { className: "row" }, h("span", { className: r.hidden ? "muted" : "" }, r.label), h("span", {}, r.count), h("div", { className: "track" }, h("i", { style: `width:${(r.count / max) * 100}%` })))))] }; },
   timeline: (d) => { const y = R.meta.year; const ks = Array.from({ length: 12 }, (_, i) => `${y}-${String(i + 1).padStart(2, "0")}`); const max = Math.max(1, ...ks.map((k) => d.prs[k] || 0)); const amax = Math.max(1, ...ks.map((k) => d.agents?.[k] || 0)); const top = ks.reduce((a, k) => ((d.prs[k] || 0) > (d.prs[a] || 0) ? k : a), ks[0]);
     return { idx: "Timeline", title: "Month by month", body: [h("div", { className: "bars pair" }, ks.map((k, i) => h("div", { className: k === top ? "hot" : "", title: `${k}: ${d.prs[k] || 0} PRs${d.agents ? `, ${d.agents[k] || 0} agent sessions` : ""}` }, h("i", { style: `height:${((d.prs[k] || 0) / max) * 100}%` }), d.agents ? h("i", { style: `height:${((d.agents[k] || 0) / amax) * 100}%` }) : null, h("b", {}, MONTHS[i])))), h("div", { className: "legend", style: "margin-top:28px" }, h("span", { style: `--c:${P.accent}` }, "PRs opened"), d.agents ? h("span", { style: `--c:${S.accent}` }, "agent sessions") : null)] }; },
+  week: (d) => {
+    const order = [1, 2, 3, 4, 5, 6, 0], names = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], full = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+    const rows = [["Commits", d.commits], ["PRs opened", d.prs], ...(d.agents ? [["Agent sessions", d.agents]] : [])].filter(([, v]) => v && v.some((x) => x > 0));
+    const sum = (v) => v.reduce((a, b) => a + b, 0), peak = (v) => v.indexOf(Math.max(...v));
+    const lead = rows[0][1], weekend = Math.round(((lead[0] + lead[6]) / Math.max(1, sum(lead))) * 100);
+    return { idx: "Week", title: `${full[peak(lead)]} is your day`, wide: true, body: [
+      h("p", { className: "note lead" }, `${rows[0][0]} by day of the week, all year. ${weekend}% of your ${rows[0][0].toLowerCase()} landed on a weekend.`),
+      h("div", { className: "week" }, h("span"), order.map((i) => h("span", { className: "wd" }, names[i])),
+        rows.flatMap(([label, v]) => { const max = Math.max(1, ...v), top = peak(v);
+          return [h("span", { className: "wl" }, label), ...order.map((i) => h("div", { className: "wc" + (i === top ? " hot" : "") }, h("i", { style: `height:${(v[i] / max) * 100}%` }), h("b", {}, fmt(v[i]))))]; }))] };
+  },
   clock: (d) => { const series = d.prByHour.map((v, i) => v + (d.agentByHour?.[i] || 0)); const max = Math.max(1, ...series); const peak = series.indexOf(Math.max(...series));
     return { idx: "Clock", title: `Peak hour: ${String(peak).padStart(2, "0")}:00`, body: [h("div", { className: "bars" }, series.map((v, i) => h("div", { className: i === peak ? "hot" : "", style: `height:${(v / max) * 100}%` }, i % 6 === 0 ? h("b", {}, String(i).padStart(2, "0")) : null))), h("div", { className: "kv", style: "margin-top:36px" }, h("div", {}, h("div", { className: "v" }, d.lateNightMerges), h("div", { className: "l" }, "merges after 22:00")), h("div", {}, h("div", { className: "v" }, d.weekendMerges), h("div", { className: "l" }, "weekend merges")))] }; },
   categories: (d) => { const e = Object.entries(d).sort((a, b) => b[1] - a[1]); const tot = e.reduce((a, [, v]) => a + v, 0); const col = (i) => i < 2 ? PALETTE[i] : `color-mix(in srgb, ${P.accent} ${Math.max(12, 70 - i * 9)}%, #2a2a33)`;
