@@ -10,6 +10,9 @@ const gh = readJSON(path.join(dir, "github.json"));
 if (!gh) throw new Error(`${dir}/github.json missing; run github.mjs first`);
 const { labels = {} } = readJSON(path.join(dir, "labels.json"), {});
 const agents = readJSON(path.join(dir, "agents.json"), null);
+// Private PRs are hidden (counts only) unless --show-private: then they appear like public ones.
+const showPrivate = Boolean(opts["show-private"]);
+const hide = (p) => p.private && !showPrivate;
 
 const prs = gh.prs.map((p) => ({ ...p, category: labels[p.id]?.category ?? "chore" }));
 const cat = countBy(prs, (p) => p.category);
@@ -34,7 +37,7 @@ for (const b of prs.filter((p) => FIXY.has(p.category))) {
     const theirs = new Set(p.paths);
     return files.filter((f) => theirs.has(f)).length / files.length >= 0.5;
   });
-  if (a) selfFixes.push({ fix: b.id, original: a.id, hours: Math.round((t - Date.parse(a.mergedAt)) / 36e5), private: b.private || a.private });
+  if (a) selfFixes.push({ fix: b.id, original: a.id, hours: Math.round((t - Date.parse(a.mergedAt)) / 36e5), hidden: hide(b) || hide(a) });
 }
 const shipped = merged.filter((p) => !FIXY.has(p.category)).length;
 
@@ -71,12 +74,12 @@ const stats = {
 };
 const level = Math.min(99, Math.floor(Math.sqrt(prs.length + gh.totals.reviewedPrs + gh.totals.commits / 5)));
 
-// --- Records. stats.json is what the insight writer reads, so private PRs keep only their numbers here.
+// --- Records. stats.json is what the insight writer reads, so hidden PRs keep only their numbers here.
 const size = (p) => ({ additions: p.additions, deletions: p.deletions, comments: p.comments + p.reviews, days: p.mergedAt ? Math.round((Date.parse(p.mergedAt) - Date.parse(p.createdAt)) / 864e5) : null });
-const ref = (p) => p && (p.private ? { private: true, ...size(p) } : { private: false, id: p.id, repo: p.repo, number: p.number, title: p.title, url: p.url, ...size(p) });
+const ref = (p) => p && (hide(p) ? { hidden: true, ...size(p) } : { hidden: false, id: p.id, repo: p.repo, number: p.number, title: p.title, url: p.url, ...size(p) });
 const by = (f) => [...prs].sort((a, b) => f(b) - f(a))[0];
 const byMonth = countBy(prs, (p) => p.createdAt.slice(0, 7));
-const repos = Object.entries(countBy(prs, (p) => p.repo)).sort((a, b) => b[1] - a[1]).map(([repo, count]) => ({ repo, count, private: prs.find((p) => p.repo === repo).private }));
+const repos = Object.entries(countBy(prs, (p) => p.repo)).sort((a, b) => b[1] - a[1]).map(([repo, count]) => ({ repo, count, hidden: hide(prs.find((p) => p.repo === repo)) }));
 const files = countBy(prs.flatMap((p) => p.paths.filter((f) => !noise.test(f)).map((f) => `${p.repo}:${f}`)), (k) => k);
 const nemesis = Object.entries(files).sort((a, b) => b[1] - a[1])[0];
 
@@ -86,7 +89,7 @@ const result = {
   stats,
   categories: cat,
   github: { ...gh.totals, mergeRate: prs.length ? +(merged.length / prs.length).toFixed(3) : 0 },
-  selfFix: { days: SELF_FIX_DAYS, count: selfFixes.length, rate: shipped ? +(selfFixes.length / shipped).toFixed(3) : 0, fastestHours: Math.min(...selfFixes.map((s) => s.hours), Infinity), examples: selfFixes.filter((s) => !s.private).slice(0, 5) },
+  selfFix: { days: SELF_FIX_DAYS, count: selfFixes.length, rate: shipped ? +(selfFixes.length / shipped).toFixed(3) : 0, fastestHours: Math.min(...selfFixes.map((s) => s.hours), Infinity), examples: selfFixes.filter((s) => !s.hidden).slice(0, 5) },
   timing: {
     lateNightMerges: lateNight.length, weekendMerges: weekend.length, medianHoursToMerge: stats.DEX.raw,
     prByHour: Array.from({ length: 24 }, (_, h) => prs.filter((p) => local(p.createdAt).hour === h).length),
@@ -101,9 +104,11 @@ const result = {
     longestOpen: ref(by((p) => (p.mergedAt ? Date.parse(p.mergedAt) - Date.parse(p.createdAt) : 0))),
     biggestBurial: ref([...buried].sort((a, b) => b.deletions - a.deletions)[0]),
   },
-  repos: repos.slice(0, 10).map((r) => (r.private ? { private: true, count: r.count } : r)),
-  nemesis: nemesis ? (() => { const repo = nemesis[0].split(":")[0], priv = prs.find((p) => p.repo === repo).private;
-    return priv ? { private: true, touches: nemesis[1] } : { private: false, repo, file: nemesis[0].split(":").slice(1).join(":"), touches: nemesis[1] }; })() : null,
+  showPrivate,
+  repoCount: repos.length,
+  repos: repos.slice(0, 10).map((r) => (r.hidden ? { hidden: true, count: r.count } : r)),
+  nemesis: nemesis ? (() => { const repo = nemesis[0].split(":")[0], priv = hide(prs.find((p) => p.repo === repo));
+    return priv ? { hidden: true, touches: nemesis[1] } : { hidden: false, repo, file: nemesis[0].split(":").slice(1).join(":"), touches: nemesis[1] }; })() : null,
   heatmap: (() => {
     const days = {};
     for (const [d, c] of Object.entries(gh.calendar)) if (d >= gh.window.from.slice(0, 10)) days[d] = { gh: c, agents: 0 };

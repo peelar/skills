@@ -22,7 +22,7 @@
 | `epithet` | 48 chars | A title for the character, read straight after the class name. |
 | `flavor` | 240 chars | Why this class: the two or three numbers that earned it. |
 | `modules` | 3–6 | Types from the table below, in display order. |
-| `headline` | 90 chars, optional | Replaces a module's default title. |
+| `headline` | 90 chars, optional | Replaces a module's default title. Say what the number counts in plain words ("PRs in 43 repos", not "Loot from 43 repos"). |
 
 The build truncates anything longer, so write to the limit.
 
@@ -50,6 +50,6 @@ Pick up to 10 public PRs: the `notable` list in `labels.json` plus the public en
 ## Writing
 
 - Every number you write comes from `stats.json`, `agents.json` or a PR you read. Quote it exactly.
-- Ground the voice in the RPG frame: quests, party, loot, bosses, slain bugs. One metaphor per sentence.
-- Keep private material off the page: no private repo names, PR titles, file paths, or project folder names unless the user chose to show them. `build.mjs` blocks the known strings; paraphrases are on you.
+- Ground the voice in the RPG frame: quests, party, loot, bosses, slain bugs. One metaphor per sentence, and the plain fact must still read through it: a reader who skips the metaphor knows what was counted.
+- Keep private material off the page: no private repo names, PR titles, file paths, or project folder names unless the user chose to show them by name. `build.mjs` blocks the known strings; paraphrases are on you.
 - A plot twist is a fact that contradicts the class, the averages, or the obvious story. "You opened 40 PRs after 22:00" is a twist for a Monk, filler for a Rogue.

@@ -31,10 +31,12 @@ const modules = (insights.modules ?? ["selfFix", "records", "timeline", ...(with
     ...(m.type === "custom" ? { title: cap(m.title, 40), value: cap(String(m.value ?? ""), 16), text: cap(m.text, 200) } : {}),
   }));
 
-// --- Privacy: nothing readable from private repos reaches the page.
-const publicRepos = new Set(gh.prs.filter((p) => !p.private).map((p) => p.repo.toLowerCase()));
+// --- Privacy: nothing readable from private repos reaches the page, unless score.mjs ran with --show-private.
+const showPrivate = Boolean(s.showPrivate);
+// Repos the page may name: public ones, plus private ones when shown by name.
+const publicRepos = new Set(gh.prs.filter((p) => !p.private || showPrivate).map((p) => p.repo.toLowerCase()));
 const secrets = new Set();
-for (const p of gh.prs.filter((p) => p.private)) {
+for (const p of gh.prs.filter((p) => p.private && !showPrivate)) {
   secrets.add(p.repo.toLowerCase());
   if (p.title.length >= 12) secrets.add(p.title.toLowerCase());
 }
@@ -43,7 +45,7 @@ if (withAgents && !opts["show-projects"]) {
   for (const p of topProjects) if (p.key.length >= 5 && !publicNames.has(p.key.toLowerCase())) secrets.add(p.key.toLowerCase());
 }
 const hideTitles = Boolean(opts["hide-titles"]);
-const safeRef = (r) => r && (r.private ? r : { ...r, id: undefined, title: hideTitles ? null : r.title });
+const safeRef = (r) => r && (r.hidden ? r : { ...r, id: undefined, title: hideTitles ? null : r.title });
 
 // --- Heatmap: GitHub contributions + agent sessions per day, bucketed 0..4 by quartiles of active days.
 const days = Object.entries(s.heatmap).map(([d, v]) => [d, v.gh + (withAgents ? v.agents * 0.5 : 0), v]);
@@ -63,6 +65,7 @@ const rewind = {
   meta: {
     login: s.login, name: gh.name, year: Number(s.window.from.slice(0, 4)), from: s.window.from, to: s.window.to,
     generatedAt: new Date().toISOString(), publicOnly: gh.publicOnly, agents: withAgents,
+    privacy: gh.publicOnly ? "public" : showPrivate ? "full" : "counts",
     sources: ["GitHub", ...(withAgents ? s.agents.sources.map((x) => x.tool) : [])],
   },
   hero: {
@@ -89,7 +92,7 @@ function moduleData(type) {
     }
     case "selfFix": return { days: s.selfFix.days, count: s.selfFix.count, rate: s.selfFix.rate, fastestHours: Number.isFinite(s.selfFix.fastestHours) ? s.selfFix.fastestHours : null };
     case "records": return Object.fromEntries(Object.entries(s.records).map(([k, r]) => [k, safeRef(r)]));
-    case "repos": return s.repos.map((r) => (r.private ? { private: true, label: "Private repo", count: r.count } : { private: false, label: r.repo, count: r.count }));
+    case "repos": return { total: s.repoCount, rows: s.repos.map((r) => (r.hidden ? { hidden: true, label: "Private repo", count: r.count } : { hidden: false, label: r.repo, count: r.count })) };
     case "timeline": return { prs: s.timing.prByMonth, agents: withAgents ? s.agents.byMonth : null };
     case "clock": return { prByHour: s.timing.prByHour, agentByHour: withAgents ? s.agents.byHour : null, lateNightMerges: s.timing.lateNightMerges, weekendMerges: s.timing.weekendMerges, prByWeekday: s.timing.prByWeekday };
     case "categories": return s.categories;
@@ -103,7 +106,7 @@ const json = JSON.stringify(rewind);
 // legitimately holds short words ("release", "docs") that a private repo could share.
 const written = JSON.stringify([rewind.hero.epithet, rewind.hero.flavor, rewind.modules.map((m) => [m.headline, m.items, m.title, m.value, m.text])]).toLowerCase();
 const publicNames = new Set([...publicRepos].map((r) => r.split("/")[1]));
-const bareNames = new Set(gh.prs.filter((p) => p.private).map((p) => p.repo.split("/")[1].toLowerCase()).filter((n) => n.length >= 4 && !publicNames.has(n)));
+const bareNames = new Set(gh.prs.filter((p) => p.private && !showPrivate).map((p) => p.repo.split("/")[1].toLowerCase()).filter((n) => n.length >= 4 && !publicNames.has(n)));
 const escape = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const leaks = [...secrets].filter((x) => json.toLowerCase().includes(x));
 if (leaks.length) { console.error(`Privacy check failed. These private strings would reach the page; rewrite insights.json without them:\n${leaks.map((x) => `  - ${x}`).join("\n")}`); process.exit(2); }

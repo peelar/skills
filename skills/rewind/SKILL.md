@@ -25,9 +25,9 @@ Ask each as a plain question with its options worded as below: what the user get
 | Question | Options (recommended first) | Then |
 | --- | --- | --- |
 | Do you also want a 30-second vertical video of your rewind? | **No**: page only. **Yes**: when `remotionReady` is false, say "this installs Remotion and its bundled ffmpeg (about 200 MB) in the skill's `video/` folder, once"; when true, say "takes about 2 minutes to render". | Yes runs step 8. |
-| Include your private repositories? | **Yes, as counts only**: they add to your totals, class and heatmap, but no repo name, PR title or file path from them appears anywhere. **No**: public work only. | No passes `--public-only` to `github.mjs`. |
+| How should your private repositories appear? | **As counts only**: they add to your totals, class and heatmap, but no repo name, PR title or file path from them appears anywhere. **Not at all**: public work only. **By name**: private repos, PR titles and file paths appear like public ones; only for a page you keep to yourself. | Not at all passes `--public-only` to `github.mjs`; by name passes `--show-private` to `score.mjs`. |
 | Include your agent sessions (Claude Code, Codex, T3 Code)? Ask only when discovery found any. | **Yes**: adds session, prompt and token counts; only timestamps, models and token counts are read, never what you wrote. **No**: GitHub only. | Yes runs `agents.mjs`; No passes `--no-agents` to `build.mjs`. |
-| What may the page show by name? (multi-select) | **Titles of my public PRs** (ticked): e.g. as your biggest PR. **My local project folder names** (unticked): next to agent session counts; folder names can reveal private projects. | Unticked titles pass `--hide-titles`; ticked folders pass `--show-projects`, both to `build.mjs`. |
+| What may the page show by name? (multi-select) | **PR titles** (ticked): e.g. your biggest PR by name; only from repos the page may name. **My local project folder names** (unticked): next to agent session counts; folder names can reveal private projects. | Unticked titles pass `--hide-titles`; ticked folders pass `--show-projects`, both to `build.mjs`. |
 
 Put the year (default: current, Jan 1 to today) and the token estimate on the card as plain lines. Then run every remaining step without stopping.
 
@@ -45,19 +45,19 @@ Run in parallel:
 2. For each batch, dispatch one subagent on the cheapest model you have (Haiku in Claude Code, a mini model in Codex), all at once, with this brief: *Follow `references/classify.md` exactly. Batch: `<out>/batches/NNN.json`. Write: `<out>/labels/NNN.json`.* With no subagents available, label the batches yourself in the same format.
 3. `node scripts/classify.mjs merge`. Every PR has a label when it reports `labelled` equal to the PR total.
 
-Batch files hold private PR titles. They stay on disk and in the labelling subagents; they never go into anything you write.
+Batch files hold private PR titles. They stay on disk and in the labelling subagents; they never go into anything you write, unless the user chose private repos by name.
 
 ## 5. Score
 
-`node scripts/score.mjs`. It computes the class (primary and secondary), level, six stat bars, the self-fix rate, records, repos, the heatmap and timing in `stats.json`. The class comes from the formula, never from you.
+`node scripts/score.mjs [--show-private]`. It computes the class (primary and secondary), level, six stat bars, the self-fix rate, records, repos, the heatmap and timing in `stats.json`. The class comes from the formula, never from you.
 
 ## 6. Write the insights
 
-Read `stats.json` and the `notable` list from `labels.json` (`node -e 'console.log(JSON.stringify(require("<out>/labels.json").notable))'`). Both hold public names only. Then follow [`references/insights.md`](references/insights.md) to pick modules, take a deeper look at up to 10 public PRs, and write `insights.json`.
+Read `stats.json` and the `notable` list from `labels.json` (`node -e 'console.log(JSON.stringify(require("<out>/labels.json").notable))'`). Both hold public names only, unless the user chose private repos by name: then `stats.json` names them too. Then follow [`references/insights.md`](references/insights.md) to pick modules, take a deeper look at up to 10 public PRs, and write `insights.json`.
 
 ## 7. Build and check
 
-1. `node scripts/build.mjs [--hide-titles] [--show-projects] [--no-agents]`. Exit code 2 lists private repo names, private PR titles or hidden project names that reached the page: rewrite `insights.json` and build again. A privacy warning lists plain words in your text that are also private repo names; reword any that refer to the repo.
+1. `node scripts/build.mjs [--hide-titles] [--show-projects] [--no-agents]`. It reads the private-repo choice from `stats.json`. Exit code 2 lists private repo names, private PR titles or hidden project names that reached the page: rewrite `insights.json` and build again. A privacy warning lists plain words in your text that are also private repo names; reword any that refer to the repo.
 2. `node scripts/render.mjs` (hero), `node scripts/render.mjs --full` (whole page) and `node scripts/render.mjs --pdf` (`rewind.pdf`) render it with local Chrome. Look at both screenshots. Every module renders, nothing overlaps, no text overflows. Fix `insights.json` when copy is the cause; report a template bug when it is not.
 3. Open `rewind.html` for the user (`open` on macOS, `xdg-open` on Linux).
 

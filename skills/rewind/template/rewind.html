@@ -118,6 +118,7 @@ section.block { padding: 96px 0; border-top: 1px solid var(--line); }
 .legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font: 12px var(--mono); color: var(--dim); }
 .legend span::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 6px; background: var(--c); }
 .rows { display: grid; gap: 10px; }
+.note.lead { margin: 0 0 20px; }
 .row { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: center; font: 14px var(--mono); }
 .row .track { grid-column: 1 / -1; height: 4px; background: var(--faint); border-radius: 2px; overflow: hidden; }
 .row .track i { display: block; height: 100%; background: var(--accent); }
@@ -133,7 +134,8 @@ section.block { padding: 96px 0; border-top: 1px solid var(--line); }
 .twists p::before { content: "0" counter(t); display: block; font: 700 13px var(--mono); color: var(--accent); margin-bottom: 10px; letter-spacing: .2em; }
 .nemesis { font: 700 clamp(18px, 2.4vw, 28px)/1.2 var(--mono); word-break: break-all; color: var(--ink); }
 
-footer { padding: 64px 0 80px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap; font: 12px var(--mono); color: var(--dim); letter-spacing: .08em; }
+#modsblock { padding-bottom: 0; }
+footer { padding: 64px 0 80px; display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap; font: 12px var(--mono); color: var(--dim); letter-spacing: .08em; }
 footer b { color: var(--ink); font-weight: 600; }
 
 .reveal { opacity: 0; transform: translateY(24px); transition: opacity .8s cubic-bezier(.2,.7,.2,1), transform .8s cubic-bezier(.2,.7,.2,1); }
@@ -201,7 +203,7 @@ footer b { color: var(--ink); font-weight: 600; }
     <div class="sh"><h2>Highlights</h2><span class="idx">03 / Highlights</span></div>
     <div class="mods" id="mods"></div>
   </section>
-  <footer><span><b>Rewind</b> · <span data-k="span"></span></span><span id="sources"></span><span>Private repositories appear as counts only.</span></footer>
+  <footer><span><b>Rewind</b> · <span data-k="span"></span></span><span id="sources"></span><span id="privacy"></span></footer>
 </main>
 
 <script id="rewind-data" type="application/json">__REWIND_JSON__</script>
@@ -262,18 +264,18 @@ const RENDER = {
     h("p", { className: "note" }, `${d.count} fix PRs mostly patched files from one of your own PRs merged in the ${d.days} days before.${d.fastestHours != null ? ` Fastest follow-up: ${d.fastestHours < 1 ? "under an hour" : d.fastestHours + "h"}.` : ""}`)] }),
   records: (d) => ({ idx: "Records", title: "Hall of fame", wide: true, body: [h("div", { className: "rec" }, Object.entries({ biggest: "Biggest PR", mostDiscussed: "Most discussed", longestOpen: "Longest road to merge", biggestBurial: "Biggest burial" }).filter(([k]) => d[k]).map(([k, label]) => {
     const r = d[k];
-    const name = r.private ? "A PR in a private repo" : r.title ? h("a", { href: r.url, target: "_blank" }, r.title) : `${r.repo}#${r.number}`;
-    const meta = [`+${fmt(r.additions)} / −${fmt(r.deletions)}`, `${r.comments} comments`, r.days != null ? `${r.days}d to merge` : null, !r.private && r.title ? `${r.repo}#${r.number}` : null].filter(Boolean).join(" · ");
+    const name = r.hidden ? "A PR in a private repo" : r.title ? h("a", { href: r.url, target: "_blank" }, r.title) : `${r.repo}#${r.number}`;
+    const meta = [`+${fmt(r.additions)} / −${fmt(r.deletions)}`, `${r.comments} comments`, r.days != null ? `${r.days}d to merge` : null, !r.hidden && r.title ? `${r.repo}#${r.number}` : null].filter(Boolean).join(" · ");
     return h("div", {}, h("div", { className: "k" }, label), h("div", { className: "t" }, name), h("div", { className: "m" }, meta));
   }))] }),
-  repos: (d) => { const max = Math.max(...d.map((r) => r.count)); return { idx: "Territory", title: "Where you spent the year", body: [h("div", { className: "rows" }, d.slice(0, 8).map((r) => h("div", { className: "row" }, h("span", { className: r.private ? "muted" : "" }, r.label), h("span", {}, r.count), h("div", { className: "track" }, h("i", { style: `width:${(r.count / max) * 100}%` })))))] }; },
+  repos: (d) => { const rows = d.rows.slice(0, 8), max = Math.max(...rows.map((r) => r.count)); return { idx: "Territory", title: "Where you spent the year", body: [h("p", { className: "note lead" }, `PRs you opened per repository, top ${rows.length} of ${d.total}`), h("div", { className: "rows" }, rows.map((r) => h("div", { className: "row" }, h("span", { className: r.hidden ? "muted" : "" }, r.label), h("span", {}, r.count), h("div", { className: "track" }, h("i", { style: `width:${(r.count / max) * 100}%` })))))] }; },
   timeline: (d) => { const y = R.meta.year; const ks = Array.from({ length: 12 }, (_, i) => `${y}-${String(i + 1).padStart(2, "0")}`); const max = Math.max(1, ...ks.map((k) => d.prs[k] || 0)); const amax = Math.max(1, ...ks.map((k) => d.agents?.[k] || 0)); const top = ks.reduce((a, k) => ((d.prs[k] || 0) > (d.prs[a] || 0) ? k : a), ks[0]);
     return { idx: "Timeline", title: "Month by month", body: [h("div", { className: "bars pair" }, ks.map((k, i) => h("div", { className: k === top ? "hot" : "", title: `${k}: ${d.prs[k] || 0} PRs${d.agents ? `, ${d.agents[k] || 0} agent sessions` : ""}` }, h("i", { style: `height:${((d.prs[k] || 0) / max) * 100}%` }), d.agents ? h("i", { style: `height:${((d.agents[k] || 0) / amax) * 100}%` }) : null, h("b", {}, MONTHS[i])))), h("div", { className: "legend", style: "margin-top:28px" }, h("span", { style: `--c:${P.accent}` }, "PRs opened"), d.agents ? h("span", { style: `--c:${S.accent}` }, "agent sessions") : null)] }; },
   clock: (d) => { const series = d.prByHour.map((v, i) => v + (d.agentByHour?.[i] || 0)); const max = Math.max(1, ...series); const peak = series.indexOf(Math.max(...series));
     return { idx: "Clock", title: `Peak hour: ${String(peak).padStart(2, "0")}:00`, body: [h("div", { className: "bars" }, series.map((v, i) => h("div", { className: i === peak ? "hot" : "", style: `height:${(v / max) * 100}%` }, i % 6 === 0 ? h("b", {}, String(i).padStart(2, "0")) : null))), h("div", { className: "kv", style: "margin-top:36px" }, h("div", {}, h("div", { className: "v" }, d.lateNightMerges), h("div", { className: "l" }, "merges after 22:00")), h("div", {}, h("div", { className: "v" }, d.weekendMerges), h("div", { className: "l" }, "weekend merges")))] }; },
   categories: (d) => { const e = Object.entries(d).sort((a, b) => b[1] - a[1]); const tot = e.reduce((a, [, v]) => a + v, 0); const col = (i) => i < 2 ? PALETTE[i] : `color-mix(in srgb, ${P.accent} ${Math.max(12, 70 - i * 9)}%, #2a2a33)`;
     return { idx: "Loadout", title: "What your PRs were", body: [h("div", { className: "split" }, e.map(([k, v], i) => h("i", { style: `flex:${v};background:${col(i)}`, title: `${k}: ${v}` }))), h("div", { className: "legend" }, e.map(([k, v], i) => h("span", { style: `--c:${col(i)}` }, `${k} ${Math.round((v / tot) * 100)}%`)))] }; },
-  nemesis: (d) => ({ idx: "Nemesis", title: "The file you could not leave alone", body: d.private ? [h("div", { className: "big" }, d.touches + "×"), h("p", { className: "note" }, "A file in a private repo, touched by this many of your PRs.")] : [h("div", { className: "nemesis" }, d.file), h("p", { className: "note" }, `${d.repo} · touched by ${d.touches} of your PRs`)] }),
+  nemesis: (d) => ({ idx: "Nemesis", title: "The file you could not leave alone", body: d.hidden ? [h("div", { className: "big" }, d.touches + "×"), h("p", { className: "note" }, "A file in a private repo, touched by this many of your PRs.")] : [h("div", { className: "nemesis" }, d.file), h("p", { className: "note" }, `${d.repo} · touched by ${d.touches} of your PRs`)] }),
   agents: (d) => { const prov = Object.entries(d.byProvider).sort((a, b) => b[1] - a[1]); const tot = prov.reduce((a, [, v]) => a + v, 0);
     return { idx: "Party", title: "Your agent party", wide: true, body: [
       h("div", { className: "kv" }, [["sessions", d.totals.sessions], ["prompts", d.totals.prompts], ["tokens", d.totals.tokens.total], ["subagents spawned", d.totals.subagents], ["agent hours", d.totals.hours], ["active days", d.totals.activeDays]].map(([l, v]) => h("div", {}, h("div", { className: "v" }, fmt(v)), h("div", { className: "l" }, l)))),
@@ -296,6 +298,7 @@ R.modules.forEach((m, i) => {
 });
 if (!R.modules.length) $("#modsblock").remove();
 $("#sources").textContent = "Sources: " + R.meta.sources.join(", ");
+$("#privacy").textContent = { public: "Public repositories only.", counts: "Private repositories appear as counts only.", full: "Includes private repositories by name." }[R.meta.privacy] ?? "";
 
 const io = new IntersectionObserver((es) => es.forEach((e) => { if (!e.isIntersecting) return; e.target.classList.add("in"); e.target.querySelectorAll("[data-to]").forEach(countUp); io.unobserve(e.target); }), { threshold: 0.15 });
 document.querySelectorAll(".reveal").forEach((el) => io.observe(el));
