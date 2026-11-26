@@ -54,8 +54,9 @@ const Intro = ({ R }) => {
   return (
     <Out len={S.reveal - S.intro}>
       <AbsoluteFill style={{ justifyContent: "center", padding: 90 }}>
-        <Kicker style={{ color: "var(--a)", opacity: interpolate(f, [0, 15], [0, 1], clamp) }}>Rewind · @{R.meta.login}</Kicker>
-        <div style={{ fontWeight: 900, fontSize: 300, lineHeight: 0.85, letterSpacing: "-0.06em", marginTop: 40, transform: `translateY(${(1 - s) * 200}px)`, opacity: s }}>{R.meta.year}</div>
+        <Kicker style={{ color: "var(--a)", opacity: interpolate(f, [0, 15], [0, 1], clamp) }}>Rewind {R.meta.year} · @{R.meta.login}</Kicker>
+        {/* The person leads, as on the page: their name is the only large text. Mixed-case display type runs about 0.55em per letter. */}
+        <div style={{ fontWeight: 900, fontSize: Math.min(200, Math.floor(900 / ((R.meta.name || "@" + R.meta.login).length * 0.55))), lineHeight: 0.95, letterSpacing: "-0.05em", marginTop: 40, transform: `translateY(${(1 - s) * 200}px)`, opacity: s }}>{R.meta.name || "@" + R.meta.login}</div>
         <div style={{ fontSize: 64, fontWeight: 700, marginTop: 40, color: DIM, opacity: interpolate(f, [30, 50], [0, 1], clamp) }}>Your year, as a character.</div>
       </AbsoluteFill>
     </Out>
@@ -152,7 +153,12 @@ const Heat = ({ R }) => {
       <AbsoluteFill style={{ padding: "150px 90px", gap: 40 }}>
         <Kicker style={{ color: "var(--a)" }}>Every day you showed up</Kicker>
         <div style={{ display: "flex", gap: 60, alignItems: "flex-start" }}>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 26px)", gridAutoRows: "26px", gap: 4 }}>
+          {/* Month labels sit left of the week row that holds each month's 1st (rows are 26 px + 4 px gap). */}
+          <div style={{ position: "relative", width: 70, alignSelf: "stretch" }}>
+            {Array.from({ length: 12 }, (_, m) => { const row = Math.floor((Math.round((Date.UTC(y, m, 1) - start) / 864e5) + pad) / 7);
+              return <div key={m} style={{ position: "absolute", top: row * 30, right: 0, font: `600 22px/26px ${MONO}`, color: DIM, opacity: row < shown ? 1 : 0 }}>{new Date(Date.UTC(y, m, 1)).toLocaleString("en", { month: "short", timeZone: "UTC" })}</div>; })}
+          </div>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 26px)", gridAutoRows: "26px", gap: 4, marginLeft: -40 }}>
             {Array.from({ length: pad }, (_, i) => <i key={`p${i}`} />)}
             {days.map((d, i) => <i key={d} style={{ borderRadius: 4, background: Math.floor((i + pad) / 7) < shown ? color(level(d)) : "transparent" }} />)}
           </div>

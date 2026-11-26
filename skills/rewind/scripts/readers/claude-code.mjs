@@ -6,6 +6,7 @@ import { HOME, jsonLines, walk, inWindow, activeMinutes } from "../lib.mjs";
 const ROOT = process.env.CLAUDE_CONFIG_DIR ? path.join(process.env.CLAUDE_CONFIG_DIR, "projects") : path.join(HOME, ".claude", "projects");
 
 export const tool = "claude-code";
+export const name = "Claude Code";
 
 export function detect() {
   const files = walk(ROOT, (p) => p.endsWith(".jsonl"));

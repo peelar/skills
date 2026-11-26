@@ -6,6 +6,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { args, outDir, readJSON, writeJSON } from "./lib.mjs";
 import { CLASSES } from "./classes.mjs";
+import { READERS } from "./readers/index.mjs";
 
 const SKILL = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const opts = args();
@@ -69,7 +70,7 @@ const rewind = {
     login: s.login, name: gh.name, year: Number(s.window.from.slice(0, 4)), from: s.window.from, to: s.window.to,
     generatedAt: new Date().toISOString(), publicOnly: gh.publicOnly, agents: withAgents,
     privacy: gh.publicOnly ? "public" : showPrivate ? "full" : "counts",
-    sources: ["GitHub", ...(withAgents ? s.agents.sources.map((x) => x.tool) : [])],
+    sources: ["GitHub", ...(withAgents ? s.agents.sources.map((x) => READERS.find((r) => r.tool === x.tool)?.name ?? x.tool) : [])],
   },
   hero: {
     primary: theme(s.class.primary, true), secondary: theme(s.class.secondary), level: s.level,
@@ -117,6 +118,15 @@ const leaks = [...secrets].filter((x) => json.toLowerCase().includes(x));
 if (leaks.length) { console.error(`Privacy check failed. These private strings would reach the page; rewrite insights.json without them:\n${leaks.map((x) => `  - ${x}`).join("\n")}`); process.exit(2); }
 const maybe = [...bareNames].filter((x) => new RegExp(`(^|[^a-z0-9-])${escape(x)}($|[^a-z0-9-])`).test(written));
 if (maybe.length) console.error(`Privacy warning: your text contains words that are also private repo names: ${maybe.join(", ")}. Keep them only where they are plain words, not the repo.`);
+// Half-width modules pair up two per row (the template's rule); one left alone leaves half its row empty.
+const WIDE = new Set(["agents", "records", "week", "plotTwists"]);
+let side = "left"; // same pairing as the template
+modules.forEach((m, i) => {
+  const next = modules[i + 1];
+  const wide = WIDE.has(m.type) || (side === "left" && (!next || WIDE.has(next.type)));
+  if (wide && !WIDE.has(m.type)) errors.push(`Layout: "${m.type}" has no half-width partner and sits alone on its row. Add or drop a half-width module, or move it next to another one.`);
+  side = wide || side === "right" ? "left" : "right";
+});
 if (errors.length) console.error(errors.join("\n"));
 
 writeJSON(path.join(dir, "rewind.json"), rewind);

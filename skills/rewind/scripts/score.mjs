@@ -20,7 +20,8 @@ const n = (k) => cat[k] || 0;
 const merged = prs.filter((p) => p.mergedAt);
 const lateNight = merged.filter((p) => { const h = local(p.mergedAt).hour; return h >= 22 || h < 5; });
 const weekend = merged.filter((p) => [0, 6].includes(local(p.mergedAt).weekday));
-const buried = prs.filter((p) => p.deletions > 200 && p.deletions > 2 * p.additions);
+// Only merged PRs changed the code, so size and deletion counts ignore closed and open ones.
+const buried = merged.filter((p) => p.deletions > 200 && p.deletions > 2 * p.additions);
 
 // --- Self-fix: a fix/hotfix/revert PR where at least half its files come from your own PR merged in the 3 days before it.
 const noise = /(^|\/)(pnpm-lock\.yaml|package-lock\.json|yarn\.lock|package\.json|CHANGELOG\.md|\.changeset\/)/;
@@ -79,7 +80,7 @@ const level = Math.min(99, Math.floor(Math.sqrt(prs.length + gh.totals.reviewedP
 // --- Records. stats.json is what the insight writer reads, so hidden PRs keep only their numbers here.
 const size = (p) => ({ additions: p.additions, deletions: p.deletions, comments: p.comments + p.reviews, days: p.mergedAt ? Math.round((Date.parse(p.mergedAt) - Date.parse(p.createdAt)) / 864e5) : null });
 const ref = (p) => p && (hide(p) ? { hidden: true, ...size(p) } : { hidden: false, id: p.id, repo: p.repo, number: p.number, title: p.title, url: p.url, ...size(p) });
-const by = (f) => [...prs].sort((a, b) => f(b) - f(a))[0];
+const by = (f, list = prs) => [...list].sort((a, b) => f(b) - f(a))[0];
 const byMonth = countBy(prs, (p) => p.createdAt.slice(0, 7));
 const repos = Object.entries(countBy(prs, (p) => p.repo)).sort((a, b) => b[1] - a[1]).map(([repo, count]) => ({ repo, count, hidden: hide(prs.find((p) => p.repo === repo)) }));
 const files = countBy(prs.flatMap((p) => p.paths.filter((f) => !noise.test(f)).map((f) => `${p.repo}:${f}`)), (k) => k);
@@ -103,10 +104,10 @@ const result = {
   },
   streak,
   records: {
-    biggest: ref(by((p) => p.additions + p.deletions), {}),
+    biggest: ref(by((p) => p.additions + p.deletions, merged)),
     mostDiscussed: ref(by((p) => p.comments + p.reviews)),
     longestOpen: ref(by((p) => (p.mergedAt ? Date.parse(p.mergedAt) - Date.parse(p.createdAt) : 0))),
-    biggestBurial: ref([...buried].sort((a, b) => b.deletions - a.deletions)[0]),
+    biggestBurial: ref(by((p) => p.deletions, buried)),
   },
   showPrivate,
   repoCount: repos.length,

@@ -8,6 +8,7 @@ const DB = path.join(process.env.T3_HOME ?? path.join(HOME, ".t3"), "userdata", 
 const PROVIDER = { claudeAgent: "claude", codex: "codex", antigravity: "antigravity" };
 
 export const tool = "t3-code";
+export const name = "T3 Code";
 
 function open() {
   return fs.existsSync(DB) ? new DatabaseSync(DB, { readOnly: true }) : null;

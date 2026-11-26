@@ -7,17 +7,23 @@ import { fileURLToPath } from "node:url";
 import { execFileSync } from "node:child_process";
 import { args, window, which, version, modelTokens } from "./lib.mjs";
 import { READERS } from "./readers/index.mjs";
+import { ruleLabel } from "./rules.mjs";
 
 const opts = args();
 const w = window(opts);
 const SKILL = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 
 let gh = { installed: Boolean(which("gh")), login: null, prs: null };
+let titles = []; // up to 1,000 { title, labels } from search, to run the title rules on
 if (gh.installed) {
   try {
     gh.login = execFileSync("gh", ["api", "user", "--jq", ".login"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
     const q = `author:${gh.login} is:pr created:${w.fromISO.slice(0, 10)}..${w.toISO.slice(0, 10)}`;
-    gh.prs = Number(execFileSync("gh", ["api", "-X", "GET", "search/issues", "-f", `q=${q}`, "-f", "per_page=1", "--jq", ".total_count"], { encoding: "utf8" }).trim());
+    const page = (n) => JSON.parse(execFileSync("gh", ["api", "-X", "GET", "search/issues", "-f", `q=${q}`, "-f", "per_page=100", "-f", `page=${n}`, "--jq", "{total: .total_count, items: [.items[] | {title, labels: [.labels[].name]}]}"], { encoding: "utf8" }));
+    const first = page(1);
+    gh.prs = first.total;
+    titles = first.items;
+    for (let n = 2; titles.length < Math.min(gh.prs, 1000); n++) { const p = page(n); if (!p.items.length) break; titles.push(...p.items); }
   } catch { /* not logged in */ }
 }
 
@@ -27,8 +33,9 @@ const chrome = ["/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", 
 const ffmpeg = which("ffmpeg") ? version("ffmpeg", "-version") : null;
 const remotionReady = fs.existsSync(path.join(SKILL, "video", "node_modules", "remotion"));
 
-// Rough model budget: rules label ~40% of PRs; the rest go to cheap-model batches of 100.
-const modelPrs = gh.prs == null ? 0 : Math.min(1500, Math.round(gh.prs * 0.6));
+// Model budget: the same rules classify.mjs uses, run on titles and labels (file paths come later, so this runs slightly high).
+const unruled = titles.filter((t) => !ruleLabel({ ...t, paths: [] })).length;
+const modelPrs = gh.prs == null || !titles.length ? 0 : Math.min(1500, Math.round((unruled / titles.length) * gh.prs));
 const batches = Math.ceil(modelPrs / 100);
 
 console.log(JSON.stringify({

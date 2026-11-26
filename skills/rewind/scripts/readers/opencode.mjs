@@ -7,6 +7,7 @@ import { HOME, inWindow } from "../lib.mjs";
 const DB = path.join(process.env.XDG_DATA_HOME ?? path.join(HOME, ".local", "share"), "opencode", "opencode.db");
 
 export const tool = "opencode";
+export const name = "OpenCode";
 
 const open = () => (fs.existsSync(DB) ? new DatabaseSync(DB, { readOnly: true }) : null);
 

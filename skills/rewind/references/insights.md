@@ -8,7 +8,7 @@
 {
   "flavor": "You reviewed 412 PRs and merged most of your own within 90 minutes, often after 22:00.",
   "modules": [
-    { "type": "agents", "headline": "A party of agents, 840 quests deep" },
+    { "type": "agents", "headline": "840 agent sessions and 5,100 prompts" },
     { "type": "selfFix" },
     { "type": "records" },
     { "type": "plotTwists", "items": ["…", "…", "…"] }
@@ -40,7 +40,7 @@ The build truncates anything longer, so write to the limit.
 | `plotTwists` | three short facts, `items` ≤ 160 chars each | you found three genuinely surprising facts |
 | `custom` | `title` (40), `value` (16), `text` (200) | one strong number no other module shows |
 
-Modules lay out two per row; a half-width module left without a partner spans the row. `agents`, `records`, `week` and `plotTwists` always span the row.
+Modules lay out two per row. `agents`, `records`, `week` and `plotTwists` always span the row; the rest are half-width and need a half-width partner next to them, or half their row stays empty. `build.mjs` prints a layout warning when one is left alone: add, drop or move a module.
 
 ## Deeper look
 

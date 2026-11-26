@@ -8,6 +8,7 @@ const ROOT = path.join(process.env.CODEX_HOME ?? path.join(HOME, ".codex"), "ses
 const isRollout = (p) => /rollout-.*\.jsonl(\.zst)?$/.test(p);
 
 export const tool = "codex";
+export const name = "Codex";
 
 export function detect() {
   const files = walk(ROOT, isRollout);

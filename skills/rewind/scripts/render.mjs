@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Screenshots rewind.html with the local Chrome over the DevTools protocol (no dependencies).
-// Usage: node render.mjs [--out dir] [--width 1440] [--height 900] [--full] [--pdf] [--name rewind.png] [--wait 2500]
+// Usage: node render.mjs [--out dir] [--width 1440] [--height 900] [--full] [--name rewind.png] [--wait 2500]
 import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";
@@ -31,18 +31,6 @@ await send("Emulation.setDeviceMetricsOverride", { width: W, height: H, deviceSc
 await send("Page.navigate", { url: `file://${file}${opts.full ? "?static" : ""}` });
 await new Promise((r) => setTimeout(r, Number(opts.wait ?? 2500)));
 if (opts.eval) await send("Runtime.evaluate", { expression: String(opts.eval), awaitPromise: true });
-if (opts.pdf) {
-  await send("Runtime.evaluate", { expression: "dispatchEvent(new Event(\"beforeprint\"))" });
-  await send("Emulation.setEmulatedMedia", { media: "print" });
-  const { data } = await send("Page.printToPDF", { printBackground: true, preferCSSPageSize: false, paperWidth: 11.7, paperHeight: 16.5, marginTop: 0, marginBottom: 0, marginLeft: 0, marginRight: 0 });
-  const outFile = path.join(dir, opts.name ?? "rewind.pdf");
-  fs.writeFileSync(outFile, Buffer.from(data, "base64"));
-  console.log(outFile);
-  ws.close(); proc.kill();
-  await new Promise((r) => (proc.exitCode !== null ? r() : proc.once("exit", r)));
-  fs.rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
-  process.exit(0);
-}
 let clip;
 if (opts.full) {
   const { result } = await send("Runtime.evaluate", { expression: "document.documentElement.scrollHeight", returnByValue: true });
