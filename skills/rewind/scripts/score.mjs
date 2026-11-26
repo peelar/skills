@@ -4,7 +4,13 @@
 import path from "node:path";
 import { args, outDir, readJSON, writeJSON, countBy, longestStreak, local } from "./lib.mjs";
 
-const opts = args(["show-private"]);
+const opts = args(["show-private", "tz"]);
+// Hours and weekdays (late-night and weekend merges feed the Rogue score) use this machine's timezone unless --tz names
+// the person's own, such as Europe/Warsaw. Node reads TZ when the first date is formatted, so set it before any.
+if (opts.tz) {
+  try { new Intl.DateTimeFormat("en", { timeZone: String(opts.tz) }); } catch { console.error(`"${opts.tz}" is not a timezone; use an IANA name such as Europe/Warsaw.`); process.exit(1); }
+  process.env.TZ = String(opts.tz);
+}
 const dir = outDir(opts);
 const gh = readJSON(path.join(dir, "github.json"));
 if (!gh) throw new Error(`${dir}/github.json missing; run github.mjs first`);
@@ -167,6 +173,7 @@ const quests = since ? (() => {
 
 const result = {
   login: gh.login, viewer: gh.viewer ?? gh.login, isViewer: !forSomeoneElse, window: gh.window, level,
+  timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
   class: { primary: ranked[0][0], secondary: ranked[1][0], scores, parts: Object.fromEntries(Object.entries(PARTS).map(([k, parts]) => [k, parts.map(([[one, label], value]) => ({ one, label, value }))])) },
   stats,
   categories: cat,

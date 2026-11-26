@@ -54,6 +54,8 @@ console.log(JSON.stringify({
   agents: agents.filter((a) => a.found).map(({ tool, files, since, location }) => ({ tool, records: files, since, location })),
   missingAgentTools: agents.filter((a) => !a.found).map((a) => a.tool),
   ...(gh.isViewer ? {} : { agentsSkipped: `local agent history belongs to ${gh.viewer}, not ${gh.login}` }),
+  // Hours and weekdays on the page use this timezone; score.mjs --tz overrides it.
+  timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
   runtime: { node, nodeOk: Number(node.split(".")[0]) > 22 || (node.startsWith("22.") && Number(node.split(".")[1]) >= 15), chrome: Boolean(chrome), ffmpeg, remotionReady, pnpm: Boolean(which("pnpm")), npm: Boolean(which("npm")) },
   estimate: { prsForModel: modelPrs, batches, cheapModelTokens: modelTokens(modelPrs, batches), githubMinutes: gh.prs == null ? null : Math.max(1, Math.round(gh.prs / 350)) },
 }, null, 2));

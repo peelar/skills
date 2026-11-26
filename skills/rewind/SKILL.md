@@ -35,7 +35,7 @@ Ask each as a plain question with its options worded as below: what the user get
 | Include your agent sessions (Claude Code, Codex, T3 Code)? Ask only when discovery found any. | **Yes**: adds session, prompt and token counts; only timestamps, models and token counts are read, never what you wrote. **No**: GitHub only. | Yes runs `agents.mjs`; No passes `--no-agents` to `build.mjs`. |
 | What may the page show by name? (multi-select) | **PR titles** (ticked): e.g. your biggest PR by name; only from repos the page may name. **My local project folder names** (unticked): next to agent session counts; folder names can reveal private projects. | Unticked titles pass `--hide-titles`; ticked folders pass `--show-projects`, both to `build.mjs`. |
 
-Put the year (default: current, Jan 1 to today) and the token estimate on the card as plain lines. Then run every remaining step without stopping.
+Put the year (default: current, Jan 1 to today), the timezone (discovery's `timezone`) and the token estimate on the card as plain lines. Hours and weekdays, and so late-night and weekend merges, use that timezone; when the user names another, pass `--tz <IANA zone>` to `score.mjs`. Then run every remaining step without stopping.
 
 For a rewind for someone else, open the card with whose rewind it is and that it is built from what the viewer's account can see. Drop the agent-sessions question, the **By name** option and the project-folder option: none of them is yours to give. `score.mjs` refuses `--show-private` for someone else. Ask in the question wording about "their" repositories and PR titles.
 
@@ -57,7 +57,7 @@ Batch files hold private PR titles. They stay on disk and in the labelling subag
 
 ## 5. Score
 
-`node scripts/score.mjs [--show-private]`. It computes the class (primary and secondary), level, six stat bars, the self-fix rate, records, repos, the heatmap and timing in `stats.json`. The class comes from the formula, never from you.
+`node scripts/score.mjs [--show-private] [--tz <zone>]`. It computes the class (primary and secondary), level, six stat bars, the self-fix rate, records, repos, the heatmap and timing in `stats.json`. The class comes from the formula, never from you.
 
 ## 6. Write the insights
 
