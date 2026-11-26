@@ -89,7 +89,7 @@ const rewind = {
   },
   numbers: [
     { label: "Pull requests", value: g.prs, sub: `${g.merged} merged` },
-    { label: "Commits", value: g.commits, sub: g.privateContributions ? `+${g.privateContributions.toLocaleString("en")} hidden private contributions` : undefined },
+    { label: "Commits", value: g.commits, sub: g.privateContributions ? `+${g.privateContributions.toLocaleString("en")} private contributions of all kinds` : undefined },
     { label: "PRs reviewed", value: g.reviewedPrs },
     // A few giant PRs (migrations, generated code) dominate line totals, so the typical PR size sits underneath.
     { label: "Lines changed", value: g.additions + g.deletions, sub: s.pace?.medianPrLines != null ? `median PR: ${s.pace.medianPrLines.toLocaleString("en")} lines` : undefined },
