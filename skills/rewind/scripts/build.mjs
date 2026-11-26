@@ -16,6 +16,9 @@ const gh = readJSON(path.join(dir, "github.json"));
 const insights = readJSON(path.join(dir, "insights.json"), {});
 const topProjects = readJSON(path.join(dir, "agents.json"), {}).topProjects ?? [];
 const withAgents = Boolean(s.agents) && !opts["no-agents"];
+// When local agent history starts weeks after the window, every agent number says "since <date>".
+const agentsSince = withAgents && s.agents.coverage?.from && Date.parse(s.agents.coverage.from) - Date.parse(s.window.from) > 14 * 864e5
+  ? new Date(s.agents.coverage.from).toLocaleDateString("en", { month: "short", day: "numeric", timeZone: "UTC" }) : null;
 
 // --- Insight slots: the only free text the agent writes. Lengths are capped so the layout holds.
 const MODULES = ["agents", "selfFix", "records", "repos", "timeline", "clock", "categories", "nemesis", "plotTwists", "custom"];
@@ -69,8 +72,9 @@ const rewind = {
     sources: ["GitHub", ...(withAgents ? s.agents.sources.map((x) => x.tool) : [])],
   },
   hero: {
-    primary: theme(s.class.primary, true), secondary: theme(s.class.secondary), level: s.level, scores: s.class.scores,
-    epithet: cap(insights.epithet, 48) ?? CLASSES[s.class.primary].tagline, flavor: cap(insights.flavor, 240) ?? null,
+    primary: theme(s.class.primary, true), secondary: theme(s.class.secondary), level: s.level,
+    why: Object.entries(s.class.scores).sort((a, b) => b[1] - a[1]).map(([k, score]) => ({ key: k, name: CLASSES[k].name, glyph: CLASSES[k].glyph, accent: CLASSES[k].accent, score, parts: s.class.parts[k].filter((p) => p.value > 0) })),
+    flavor: cap(insights.flavor, 200) ?? null,
     stats: s.stats,
   },
   numbers: [
@@ -78,7 +82,7 @@ const rewind = {
     { label: "Commits", value: g.commits, sub: g.privateContributions ? `+${g.privateContributions.toLocaleString("en")} hidden private contributions` : undefined },
     { label: "PRs reviewed", value: g.reviewedPrs },
     { label: "Lines changed", value: g.additions + g.deletions, sub: `+${g.additions.toLocaleString("en")} / −${g.deletions.toLocaleString("en")}` },
-    ...(withAgents ? [{ label: "Agent sessions", value: s.agents.totals.sessions, sub: `${s.agents.totals.prompts.toLocaleString("en")} prompts` }] : []),
+    ...(withAgents ? [{ label: "Agent sessions", value: s.agents.totals.sessions, sub: agentsSince ? `since ${agentsSince}` : `${s.agents.totals.prompts.toLocaleString("en")} prompts` }] : []),
   ],
   heatmap: { days: Object.fromEntries(days.map(([d, x, v]) => [d, { l: level(x), gh: v.gh, a: withAgents ? v.agents : 0 }])), streak: s.streak },
   modules: modules.map((m) => ({ ...m, data: moduleData(m.type) })),
@@ -88,7 +92,7 @@ function moduleData(type) {
   switch (type) {
     case "agents": {
       const a = s.agents;
-      return { totals: a.totals, byProvider: a.byProvider, bySurface: a.bySurface, byModel: a.byModel, byHour: a.byHour, byMonth: a.byMonth, longestSession: a.longestSession, streak: a.streak, topProjects: opts["show-projects"] ? topProjects : null };
+      return { totals: a.totals, byProvider: a.byProvider, bySurface: a.bySurface, byModel: a.byModel, byHour: a.byHour, byMonth: a.byMonth, longestSession: a.longestSession, streak: a.streak, since: agentsSince, topProjects: opts["show-projects"] ? topProjects : null };
     }
     case "selfFix": return { days: s.selfFix.days, count: s.selfFix.count, rate: s.selfFix.rate, fastestHours: Number.isFinite(s.selfFix.fastestHours) ? s.selfFix.fastestHours : null };
     case "records": return Object.fromEntries(Object.entries(s.records).map(([k, r]) => [k, safeRef(r)]));
@@ -104,7 +108,7 @@ function moduleData(type) {
 const json = JSON.stringify(rewind);
 // Bare private repo names ("ledgerline") are checked as whole words in the text you wrote only: generated data
 // legitimately holds short words ("release", "docs") that a private repo could share.
-const written = JSON.stringify([rewind.hero.epithet, rewind.hero.flavor, rewind.modules.map((m) => [m.headline, m.items, m.title, m.value, m.text])]).toLowerCase();
+const written = JSON.stringify([rewind.hero.flavor, rewind.modules.map((m) => [m.headline, m.items, m.title, m.value, m.text])]).toLowerCase();
 const publicNames = new Set([...publicRepos].map((r) => r.split("/")[1]));
 const bareNames = new Set(gh.prs.filter((p) => p.private && !showPrivate).map((p) => p.repo.split("/")[1].toLowerCase()).filter((n) => n.length >= 4 && !publicNames.has(n)));
 const escape = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");

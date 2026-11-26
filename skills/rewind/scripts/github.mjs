@@ -24,7 +24,7 @@ function gql(query, vars = {}) {
 
 const viewer = gql(`query($from: DateTime!, $to: DateTime!) { viewer { login name createdAt
   contributionsCollection(from: $from, to: $to) {
-    totalCommitContributions totalPullRequestContributions totalPullRequestReviewContributions totalIssueContributions
+    totalCommitContributions totalPullRequestContributions totalIssueContributions
     restrictedContributionsCount totalRepositoriesWithContributedCommits
     contributionCalendar { totalContributions weeks { contributionDays { date contributionCount } } }
   } } }`, { from: w.fromISO, to: w.toISO }).viewer;
@@ -80,15 +80,13 @@ const c = viewer.contributionsCollection;
 let pub = null;
 if (opts["public-only"]) {
   const r = gql(`query($from: DateTime!, $to: DateTime!) { viewer { contributionsCollection(from: $from, to: $to) {
-    commitContributionsByRepository(maxRepositories: 100) { repository { isPrivate } contributions(first: 100) { totalCount nodes { occurredAt commitCount } } }
-    pullRequestReviewContributionsByRepository(maxRepositories: 100) { repository { isPrivate } contributions(first: 1) { totalCount } } } } }`, { from: w.fromISO, to: w.toISO }).viewer.contributionsCollection;
+    commitContributionsByRepository(maxRepositories: 100) { repository { isPrivate } contributions(first: 100) { totalCount nodes { occurredAt commitCount } } } } } }`, { from: w.fromISO, to: w.toISO }).viewer.contributionsCollection;
   const commits = r.commitContributionsByRepository.filter((x) => !x.repository.isPrivate);
   const calendar = {};
   for (const x of commits) for (const n of x.contributions.nodes) { const d = n.occurredAt.slice(0, 10); calendar[d] = (calendar[d] || 0) + n.commitCount; }
   for (const p of prs) { const d = p.createdAt.slice(0, 10); calendar[d] = (calendar[d] || 0) + 1; }
   pub = {
     commits: commits.reduce((a, x) => a + x.contributions.nodes.reduce((b, n) => b + n.commitCount, 0), 0),
-    reviews: r.pullRequestReviewContributionsByRepository.filter((x) => !x.repository.isPrivate).reduce((a, x) => a + x.contributions.totalCount, 0),
     calendar,
   };
 }
@@ -98,7 +96,7 @@ const result = {
     prs: prs.length,
     merged: prs.filter((p) => p.mergedAt).length,
     commits: pub ? pub.commits : c.totalCommitContributions,
-    reviews: pub ? pub.reviews : c.totalPullRequestReviewContributions,
+    // Distinct PRs by others you reviewed. GitHub's review-contribution total is lower and not used: it counts by its own graph rules.
     reviewedPrs: count(`reviewed-by:${login} -author:${login} is:pr created:${range}${vis}`),
     issues: count(`author:${login} is:issue created:${range}${vis}`),
     privateContributions: opts["public-only"] ? 0 : c.restrictedContributionsCount,

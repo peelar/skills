@@ -53,6 +53,8 @@ const longest = [...human].sort((a, b) => b.durationMin - a.durationMin)[0];
 
 const result = {
   window: { from: w.fromISO, to: w.toISO },
+  // Local history is often shorter than the year (tools prune old transcripts); the page says when it starts.
+  coverage: { from: [...days].sort()[0] ?? null, to: [...days].sort().at(-1) ?? null },
   sources,
   totals: {
     sessions: human.length,
@@ -81,4 +83,4 @@ const result = {
 
 const dir = outDir(opts);
 writeJSON(path.join(dir, "agents.json"), result);
-console.log(JSON.stringify({ wrote: path.join(dir, "agents.json"), sources, totals: result.totals, byProvider: result.byProvider, bySurface: result.bySurface }, null, 2));
+console.log(JSON.stringify({ wrote: path.join(dir, "agents.json"), sources, coverage: result.coverage, totals: result.totals, byProvider: result.byProvider, bySurface: result.bySurface }, null, 2));

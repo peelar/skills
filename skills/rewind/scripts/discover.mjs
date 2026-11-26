@@ -5,7 +5,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { execFileSync } from "node:child_process";
-import { args, window, which, version } from "./lib.mjs";
+import { args, window, which, version, modelTokens } from "./lib.mjs";
 import { READERS } from "./readers/index.mjs";
 
 const opts = args();
@@ -27,15 +27,16 @@ const chrome = ["/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", 
 const ffmpeg = which("ffmpeg") ? version("ffmpeg", "-version") : null;
 const remotionReady = fs.existsSync(path.join(SKILL, "video", "node_modules", "remotion"));
 
-// Rough model budget: rules label ~40% of PRs; each cheap-model batch of 100 PRs costs ~30k tokens of harness overhead + ~25k of data.
+// Rough model budget: rules label ~40% of PRs; the rest go to cheap-model batches of 100.
 const modelPrs = gh.prs == null ? 0 : Math.min(1500, Math.round(gh.prs * 0.6));
 const batches = Math.ceil(modelPrs / 100);
 
 console.log(JSON.stringify({
   window: { from: w.fromISO.slice(0, 10), to: w.toISO.slice(0, 10) },
   github: gh,
-  agents: agents.filter((a) => a.found).map(({ tool, files, location }) => ({ tool, items: files, location })),
+  // records: raw files or threads before agents.mjs de-duplicates them, so the page's session count is lower.
+  agents: agents.filter((a) => a.found).map(({ tool, files, since, location }) => ({ tool, records: files, since, location })),
   missingAgentTools: agents.filter((a) => !a.found).map((a) => a.tool),
   runtime: { node, nodeOk: Number(node.split(".")[0]) > 22 || (node.startsWith("22.") && Number(node.split(".")[1]) >= 15), chrome: Boolean(chrome), ffmpeg, remotionReady, pnpm: Boolean(which("pnpm")), npm: Boolean(which("npm")) },
-  estimate: { prsForModel: modelPrs, batches, cheapModelTokens: batches * 55000, githubMinutes: gh.prs == null ? null : Math.max(1, Math.round(gh.prs / 350)) },
+  estimate: { prsForModel: modelPrs, batches, cheapModelTokens: modelTokens(modelPrs, batches), githubMinutes: gh.prs == null ? null : Math.max(1, Math.round(gh.prs / 350)) },
 }, null, 2));

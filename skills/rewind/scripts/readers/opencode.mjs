@@ -13,10 +13,10 @@ const open = () => (fs.existsSync(DB) ? new DatabaseSync(DB, { readOnly: true })
 export function detect() {
   const db = open();
   if (!db) return { tool, found: false, location: DB, files: 0 };
-  let n = 0;
-  try { n = db.prepare("select count(*) n from session_v2").get().n; } catch {}
+  let n = 0, since = null;
+  try { const r = db.prepare("select count(*) n, min(time_created) since from session_v2").get(); n = r.n; since = r.since ? new Date(r.since).toISOString().slice(0, 10) : null; } catch {}
   db.close();
-  return { tool, found: n > 0, location: DB, files: n };
+  return { tool, found: n > 0, location: DB, files: n, since };
 }
 
 export function read(w) {

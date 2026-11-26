@@ -85,7 +85,7 @@ const Reveal = ({ R }) => {
             <span style={{ background: P.accent, color: BG, padding: "6px 16px", borderRadius: 8, fontWeight: 800 }}>LVL {R.hero.level}</span>
             <span style={{ color: DIM }}>multiclass</span><span style={{ color: R.hero.secondary.accent }}>{R.hero.secondary.glyph} {R.hero.secondary.name}</span>
           </div>
-          <div style={{ fontSize: 64, fontWeight: 700, lineHeight: 1.1, marginTop: 50, letterSpacing: "-0.02em", opacity: ep, transform: `translateY(${(1 - ep) * 30}px)` }}>{R.hero.epithet}</div>
+          <div style={{ fontSize: 64, fontWeight: 700, lineHeight: 1.1, marginTop: 50, letterSpacing: "-0.02em", opacity: ep, transform: `translateY(${(1 - ep) * 30}px)` }}>{P.tagline}</div>
         </div>
       </AbsoluteFill>
     </Out>

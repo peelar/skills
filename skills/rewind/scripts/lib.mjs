@@ -98,3 +98,6 @@ export function local(iso) {
   const d = new Date(iso);
   return { hour: d.getHours(), weekday: d.getDay(), day: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}` };
 }
+
+/** Cheap-model labelling cost, measured on Claude Code Haiku subagents: ~32k tokens of harness overhead per batch + ~450 per PR. */
+export const modelTokens = (prs, batches) => batches * 32000 + prs * 450;

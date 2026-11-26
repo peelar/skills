@@ -9,7 +9,10 @@ export const tool = "claude-code";
 
 export function detect() {
   const files = walk(ROOT, (p) => p.endsWith(".jsonl"));
-  return { tool, found: files.length > 0, location: ROOT, files: files.length };
+  // Earliest session: the first timestamp in the least recently modified transcript.
+  const oldest = files.map((f) => [f, fs.statSync(f).mtimeMs]).sort((a, b) => a[1] - b[1])[0]?.[0];
+  const since = oldest ? fs.readFileSync(oldest, "utf8").slice(0, 20000).match(/"timestamp":"(\d{4}-\d\d-\d\d)/)?.[1] ?? null : null;
+  return { tool, found: files.length > 0, location: ROOT, files: files.length, since };
 }
 
 const isPrompt = (l) => {

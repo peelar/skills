@@ -16,9 +16,9 @@ function open() {
 export function detect() {
   const db = open();
   if (!db) return { tool, found: false, location: DB, files: 0 };
-  const { n } = db.prepare("select count(*) n from orchestration_v2_projection_threads where deleted_at is null").get();
+  const { n, since } = db.prepare("select count(*) n, min(created_at) since from orchestration_v2_projection_threads where deleted_at is null").get();
   db.close();
-  return { tool, found: n > 0, location: DB, files: n };
+  return { tool, found: n > 0, location: DB, files: n, since: since?.slice(0, 10) ?? null };
 }
 
 export function read(w) {

@@ -11,7 +11,8 @@ export const tool = "codex";
 
 export function detect() {
   const files = walk(ROOT, isRollout);
-  return { tool, found: files.length > 0, location: ROOT, files: files.length };
+  const since = files.map((f) => path.basename(f).match(/rollout-(\d{4}-\d\d-\d\d)/)?.[1]).filter(Boolean).sort()[0] ?? null;
+  return { tool, found: files.length > 0, location: ROOT, files: files.length, since };
 }
 
 const load = (f) => (f.endsWith(".zst") ? zlib.zstdDecompressSync(fs.readFileSync(f)).toString("utf8") : fs.readFileSync(f, "utf8"));

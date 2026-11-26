@@ -57,15 +57,28 @@ body::after { /* film grain */
 .glare { background: radial-gradient(40% 32% at var(--mx) var(--my), rgba(255,255,255,.22), transparent 70%); mix-blend-mode: overlay; }
 .kicker { font: 600 13px/1 var(--mono); letter-spacing: .28em; text-transform: uppercase; color: var(--dim); display: flex; gap: 14px; align-items: center; }
 .kicker b { color: var(--accent); font-weight: 600; }
-.who { white-space: nowrap; font-weight: 800; font-size: clamp(44px, 6.4vw, 104px); line-height: .95; letter-spacing: -.045em; margin: 26px 0 0; }
-.as { font: 600 clamp(14px, 1.5vw, 18px)/1 var(--mono); letter-spacing: .2em; text-transform: uppercase; color: var(--dim); margin: 22px 0 0; }
-.cls { white-space: nowrap; font-weight: 900; font-size: clamp(56px, 8.4vw, 136px); line-height: .82; letter-spacing: -.055em; margin: 12px 0 12px; text-transform: uppercase;
-  background: linear-gradient(180deg, var(--ink) 30%, color-mix(in srgb, var(--accent) 70%, var(--ink))); -webkit-background-clip: text; background-clip: text; color: transparent; }
-.multi { font: 600 clamp(16px, 2vw, 22px)/1.2 var(--mono); color: var(--dim); display: flex; gap: 16px; align-items: baseline; flex-wrap: wrap; }
-.multi .lvl { color: var(--bg); background: var(--accent); padding: 4px 10px; border-radius: 4px; font-weight: 800; }
-.multi .sec { color: var(--accent2); }
-.epithet { font-size: clamp(22px, 2.6vw, 34px); font-weight: 700; letter-spacing: -.02em; max-width: 18ch; margin-top: 28px; line-height: 1.1; }
-.flavor { color: var(--dim); max-width: 46ch; margin-top: 14px; font-size: 17px; }
+.who { white-space: nowrap; font-weight: 800; font-size: clamp(48px, 7vw, 112px); line-height: .95; letter-spacing: -.045em; margin: 26px 0 0; }
+.role { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 26px; font: 600 clamp(15px, 1.6vw, 19px)/1 var(--mono); color: var(--dim); }
+.role .g { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 8px; background: var(--accent); color: var(--bg); font-size: 18px; }
+.role .cn { font: 800 clamp(24px, 2.6vw, 34px)/1 var(--sans, inherit); letter-spacing: -.02em; color: var(--accent); }
+.role .lvl { color: var(--ink); border: 1px solid var(--faint); padding: 5px 9px; border-radius: 4px; }
+.role .sec { color: var(--accent2); }
+.flavor { color: var(--dim); max-width: 44ch; margin-top: 22px; font-size: 18px; }
+/* why this class */
+.why-intro { color: var(--dim); max-width: 60ch; margin: -8px 0 32px; }
+.why { display: grid; gap: 2px; }
+.why-row { display: grid; grid-template-columns: 170px 1fr 92px; gap: 20px; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--line); opacity: .45; }
+.why-row.top { opacity: 1; }
+.why-n { font: 700 15px var(--mono); display: flex; gap: 10px; align-items: center; }
+.why-n i { font-style: normal; width: 24px; text-align: center; }
+.why-bar { position: relative; height: 8px; background: var(--line); border-radius: 4px; }
+.why-bar b { position: absolute; inset: 0 auto 0 0; border-radius: 4px; }
+.why-bar .typ { position: absolute; top: -6px; bottom: -6px; width: 1px; background: var(--dim); }
+.why-parts { grid-column: 2 / 4; font: 12px var(--mono); color: var(--dim); margin-top: -4px; }
+.why-x { font: 700 15px var(--mono); text-align: right; }
+.why-foot { font: 12px var(--mono); color: var(--dim); margin-top: 18px; }
+.why-tag { font: 600 10px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--bg); padding: 3px 6px; border-radius: 3px; margin-left: 4px; }
+@media (max-width: 860px) { .why-row { grid-template-columns: 130px 1fr 70px; gap: 12px; } }
 .statbars { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 18px; margin-top: auto; }
 .stat { display: grid; grid-template-columns: 34px 1fr 20px; align-items: center; gap: 8px; font: 700 11px/1 var(--mono); letter-spacing: .1em; }
 .stat .v { color: var(--accent); text-align: right; }
@@ -88,7 +101,8 @@ section.block { padding: 96px 0; border-top: 1px solid var(--line); }
 .num .l { margin-top: 12px; font: 600 12px var(--mono); letter-spacing: .2em; text-transform: uppercase; color: var(--dim); }
 .num .s { margin-top: 4px; font: 12px var(--mono); color: var(--accent); }
 
-.heat { display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, 1fr); gap: 3px; overflow-x: auto; padding-bottom: 8px; }
+.heat { display: grid; grid-template-rows: auto repeat(7, 1fr); grid-auto-columns: minmax(9px, 1fr); gap: 3px; overflow-x: auto; padding-bottom: 8px; }
+.heat b { grid-row: 1; font: 11px/1 var(--mono); color: var(--dim); font-weight: 400; white-space: nowrap; padding-bottom: 4px; width: 0; overflow: visible; }
 .heat i { width: 100%; min-width: 9px; aspect-ratio: 1; border-radius: 2px; background: #121218; }
 .heat i[data-l="1"] { background: color-mix(in srgb, var(--accent) 25%, #121218); }
 .heat i[data-l="2"] { background: color-mix(in srgb, var(--accent) 50%, #121218); }
@@ -152,13 +166,17 @@ footer b { color: var(--ink); font-weight: 600; }
 }
 @media print {
   .tools, .scroll, .foil, .glare { display: none; }
-  .cls { background: none; color: var(--ink); }
-  .card { transform: none; }
+  /* Flat card, no blend layers or masks: Apple's PDF engine (Preview) drops the portrait when they are present. */
+  .stage { perspective: none; }
+  .card { transform: none; transform-style: flat; }
+  .portrait::after, body::after { display: none; }
   * { box-shadow: none !important; }
   html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .reveal { opacity: 1; transform: none; }
   .hero { min-height: auto; padding: 80px 0; }
-  section.block { break-inside: avoid; }
+  .sh { break-after: avoid; }
+  #modsblock { break-before: page; } /* Chrome ignores break-after: avoid before the module grid and strands the heading */
+  .num, .heat, .mod, .rec > div, .twists p { break-inside: avoid; }
 }
 </style>
 </head>
@@ -172,12 +190,9 @@ footer b { color: var(--ink); font-weight: 600; }
   <canvas id="aura"></canvas>
   <div class="wrap">
     <div>
-      <div class="kicker"><b>Rewind <span data-k="year"></span></b><span data-k="span"></span></div>
+      <div class="kicker"><b>Rewind <span data-k="year"></span></b><span data-k="login"></span><span data-k="span"></span></div>
       <h1 class="who" data-k="who"></h1>
-      <p class="as" data-k="as"></p>
-      <div class="cls" data-k="class"></div>
-      <div class="multi"><span class="lvl" data-k="level"></span><span>multiclass</span><span class="sec" data-k="secondary"></span></div>
-      <p class="epithet" data-k="epithet"></p>
+      <div class="role"><span class="g" data-k="glyph"></span><span class="cn" data-k="class"></span><span class="lvl" data-k="level"></span><span>multiclass <span class="sec" data-k="secondary"></span></span></div>
       <p class="flavor" data-k="flavor"></p>
     </div>
     <div class="stage">
@@ -197,16 +212,21 @@ footer b { color: var(--ink); font-weight: 600; }
 
 <main class="wrap">
   <section class="block reveal">
-    <div class="sh"><h2>The year in numbers</h2><span class="idx">01 / Totals</span></div>
+    <div class="sh"><h2 id="why-h"></h2><span class="idx">01 / Class</span></div>
+    <p class="why-intro">Each class counts one kind of work. Your mix is compared with a typical developer's: the highest is your class, the runner-up your multiclass.</p>
+    <div class="why" id="why"></div>
+  </section>
+  <section class="block reveal">
+    <div class="sh"><h2>The year in numbers</h2><span class="idx">02 / Totals</span></div>
     <div class="numbers" id="numbers"></div>
   </section>
   <section class="block reveal">
-    <div class="sh"><h2>Every day you showed up</h2><span class="idx">02 / Activity</span></div>
+    <div class="sh"><h2>Every day you showed up</h2><span class="idx">03 / Activity</span></div>
     <div class="heat" id="heat"></div>
     <div class="heatfoot"><span id="heatnote"></span><span id="heatspan"></span></div>
   </section>
   <section class="block reveal" id="modsblock">
-    <div class="sh"><h2>Highlights</h2><span class="idx">03 / Highlights</span></div>
+    <div class="sh"><h2>Highlights</h2><span class="idx">04 / Highlights</span></div>
     <div class="mods" id="mods"></div>
   </section>
   <footer><span><b>Rewind</b> · <span data-k="span"></span></span><span id="sources"></span><span id="privacy"></span></footer>
@@ -225,10 +245,10 @@ document.title = `Rewind ${R.meta.year} · ${R.meta.login} · ${P.name}`;
 const dfmt = (iso) => new Date(iso).toLocaleDateString("en", { month: "short", day: "numeric" });
 const span = `${dfmt(R.meta.from)} – ${dfmt(R.meta.to)} ${R.meta.year}`;
 const who = R.meta.name || "@" + R.meta.login;
-const text = { year: R.meta.year, login: "@" + R.meta.login, who, as: `${R.meta.name ? "@" + R.meta.login + " · " : ""}your ${R.meta.year}, played as a`, span, class: P.name, secondary: S.glyph + " " + S.name, level: "LVL " + R.hero.level, glyph: P.glyph, epithet: R.hero.epithet, flavor: R.hero.flavor ?? P.tagline };
+const text = { year: R.meta.year, login: "@" + R.meta.login, who, span, class: P.name, secondary: S.glyph + " " + S.name, level: "LVL " + R.hero.level, glyph: P.glyph, flavor: R.hero.flavor ?? P.tagline };
 document.querySelectorAll("[data-k]").forEach((el) => (el.textContent = text[el.dataset.k] ?? ""));
-// Long names and long class names (NECROMANCER) shrink to fit their column.
-const fit = () => { for (const el of [$(".who"), $(".cls")]) { el.style.fontSize = ""; const max = el.parentElement.clientWidth; let size = parseFloat(getComputedStyle(el).fontSize); while (el.scrollWidth > max && size > 28) el.style.fontSize = `${(size -= 2)}px`; } };
+// Long names shrink to fit their column.
+const fit = () => { for (const el of [$(".who")]) { el.style.fontSize = ""; const max = el.parentElement.clientWidth; let size = parseFloat(getComputedStyle(el).fontSize); while (el.scrollWidth > max && size > 28) el.style.fontSize = `${(size -= 2)}px`; } };
 fit(); addEventListener("resize", fit); document.fonts?.ready.then(fit);
 
 // Stat bars
@@ -250,12 +270,13 @@ const countUp = (el) => { if (el.dataset.done) return; const to = +el.dataset.to
   const y = R.meta.year, start = new Date(Date.UTC(y, 0, 1)), end = new Date(Date.UTC(y, 11, 31));
   const today = R.meta.to.slice(0, 10);
   const pad = start.getUTCDay();
-  for (let i = 0; i < pad; i++) $("#heat").append(h("i", { style: "visibility:hidden" }));
-  let active = 0;
-  for (let d = new Date(start); d <= end; d.setUTCDate(d.getUTCDate() + 1)) {
-    const k = d.toISOString().slice(0, 10), v = R.heatmap.days[k];
+  let active = 0, i = pad;
+  for (let d = new Date(start); d <= end; d.setUTCDate(d.getUTCDate() + 1), i++) {
+    const k = d.toISOString().slice(0, 10), v = R.heatmap.days[k], col = Math.floor(i / 7) + 1;
     if (v?.l) active++;
-    $("#heat").append(h("i", { className: k > today ? "future" : "", "data-l": String(v?.l ?? 0), title: `${k}: ${v?.gh ?? 0} contributions${R.meta.agents ? `, ${v?.a ?? 0} agent sessions` : ""}` }));
+    // Month label above the week column holding the 1st (moved one week right when the 1st falls late in its week).
+    if (d.getUTCDate() === 1) $("#heat").append(h("b", { style: `grid-column:${col + (d.getUTCDay() > 3 ? 1 : 0)}` }, d.toLocaleString("en", { month: "short", timeZone: "UTC" })));
+    $("#heat").append(h("i", { className: k > today ? "future" : "", style: `grid-row:${(i % 7) + 2};grid-column:${col}`, "data-l": String(v?.l ?? 0), title: `${k}: ${v?.gh ?? 0} contributions${R.meta.agents ? `, ${v?.a ?? 0} agent sessions` : ""}` }));
   }
   const st = R.heatmap.streak;
   $("#heatnote").textContent = `${active} active days · longest streak ${st.length} days`;
@@ -285,6 +306,7 @@ const RENDER = {
   nemesis: (d) => ({ idx: "Nemesis", title: "The file you could not leave alone", body: d.hidden ? [h("div", { className: "big" }, d.touches + "×"), h("p", { className: "note" }, "A file in a private repo, touched by this many of your PRs.")] : [h("div", { className: "nemesis" }, d.file), h("p", { className: "note" }, `${d.repo} · touched by ${d.touches} of your PRs`)] }),
   agents: (d) => { const prov = Object.entries(d.byProvider).sort((a, b) => b[1] - a[1]); const tot = prov.reduce((a, [, v]) => a + v, 0);
     return { idx: "Party", title: "Your agent party", wide: true, body: [
+      d.since ? h("p", { className: "note lead" }, `From local history, which starts ${d.since}`) : null,
       h("div", { className: "kv" }, [["sessions", d.totals.sessions], ["prompts", d.totals.prompts], ["tokens", d.totals.tokens.total], ["subagents spawned", d.totals.subagents], ["agent hours", d.totals.hours], ["active days", d.totals.activeDays]].map(([l, v]) => h("div", {}, h("div", { className: "v" }, fmt(v)), h("div", { className: "l" }, l)))),
       h("div", { className: "split", style: "margin-top:32px" }, prov.map(([k, v], i) => h("i", { style: `flex:${v};background:${PALETTE[i]}` }))),
       h("div", { className: "legend" }, prov.map(([k, v], i) => h("span", { style: `--c:${PALETTE[i]}` }, `${k} ${Math.round((v / tot) * 100)}%`)), Object.entries(d.bySurface).map(([k, v]) => h("span", { style: "--c:transparent" }, `via ${k}: ${v}`))),
@@ -361,6 +383,22 @@ try { aura($("#aura"), R.hero); } catch (e) { console.warn("aura disabled", e); 
 
 // ---------- Portrait: the class character as pixel art ----------
 Object.assign($("#portrait"), { src: P.art, alt: P.name });
+
+// ---------- Why this class: the score formula, shown as it is ----------
+{
+  $("#why-h").textContent = `Why ${P.name}?`;
+  const max = Math.max(...R.hero.why.map((c) => c.score), 1.2);
+  $("#why").append(...R.hero.why.map((c, i) => {
+    const tag = i === 0 ? "class" : i === 1 ? "multiclass" : null;
+    const parts = c.parts.length ? c.parts.map((p) => `${fmt(p.value)} ${p.value === 1 ? p.one : p.label}`).join(" · ") : "none of this work";
+    return h("div", { className: "why-row" + (tag ? " top" : "") },
+      h("div", { className: "why-n" }, h("i", { style: `color:${c.accent}` }, c.glyph), c.name, tag ? h("span", { className: "why-tag", style: `background:${c.accent}` }, tag) : null),
+      h("div", { className: "why-bar" }, h("b", { style: `width:${(c.score / max) * 100}%;background:${c.accent}` }), h("span", { className: "typ", style: `left:${(1 / max) * 100}%`, title: "typical developer" })),
+      h("div", { className: "why-x" }, `${c.score.toFixed(1)}×`),
+      h("div", { className: "why-parts" }, parts));
+  }));
+  $("#why").after(h("p", { className: "why-foot" }, "× = your share of this work compared with a typical developer's. The thin line marks 1×, typical."));
+}
 
 // ---------- Card: hover tilts it, dragging grabs and turns it, letting go springs it back ----------
 {

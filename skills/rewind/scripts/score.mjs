@@ -42,16 +42,18 @@ for (const b of prs.filter((p) => FIXY.has(p.category))) {
 const shipped = merged.filter((p) => !FIXY.has(p.category)).length;
 
 // --- Class scores: share of weighted points over the share a typical developer has.
-const W = {
-  barbarian: n("bugfix") + 0.5 * n("hotfix"),
-  wizard: n("feature") + 0.3 * n("perf"),
-  monk: n("refactor") + 0.6 * n("test") + 0.7 * n("perf") + 0.3 * n("chore"),
-  paladin: n("security"),
-  bard: n("docs") + 0.1 * (gh.totals.reviewedPrs || 0), // reviews tip the scale, never decide it alone
-  ranger: n("infra") + 0.8 * n("deps") + 0.5 * n("release"),
-  rogue: n("hotfix") + 0.5 * lateNight.length + 0.3 * weekend.length,
-  necromancer: n("revert") + 0.4 * buried.length,
+// Each part is [[singular, plural label], your count, weight]; the page lists the parts as the reason for the class.
+const PARTS = {
+  barbarian: [[["bug fix", "bug fixes"], n("bugfix"), 1], [["hotfix", "hotfixes"], n("hotfix"), 0.5]],
+  wizard: [[["feature PR", "feature PRs"], n("feature"), 1], [["performance PR", "performance PRs"], n("perf"), 0.3]],
+  monk: [[["refactor", "refactors"], n("refactor"), 1], [["test PR", "test PRs"], n("test"), 0.6], [["performance PR", "performance PRs"], n("perf"), 0.7], [["chore", "chores"], n("chore"), 0.3]],
+  paladin: [[["security PR", "security PRs"], n("security"), 1]],
+  bard: [[["docs PR", "docs PRs"], n("docs"), 1], [["PR reviewed", "PRs reviewed"], gh.totals.reviewedPrs || 0, 0.1]], // reviews tip the scale, never decide it alone
+  ranger: [[["infra PR", "infra PRs"], n("infra"), 1], [["dependency bump", "dependency bumps"], n("deps"), 0.8], [["release", "releases"], n("release"), 0.5]],
+  rogue: [[["hotfix", "hotfixes"], n("hotfix"), 1], [["late-night merge", "late-night merges"], lateNight.length, 0.5], [["weekend merge", "weekend merges"], weekend.length, 0.3]],
+  necromancer: [[["revert", "reverts"], n("revert"), 1], [["big deletion", "big deletions"], buried.length, 0.4]],
 };
+const W = Object.fromEntries(Object.entries(PARTS).map(([k, parts]) => [k, parts.reduce((sum, [, v, w]) => sum + v * w, 0)]));
 const BASELINE = { barbarian: 0.25, wizard: 0.35, monk: 0.12, paladin: 0.02, bard: 0.12, ranger: 0.08, rogue: 0.04, necromancer: 0.03 };
 const totalW = Object.values(W).reduce((a, b) => a + b, 0) || 1;
 const scores = Object.fromEntries(Object.entries(W).map(([k, v]) => [k, +((v / totalW) / BASELINE[k]).toFixed(3)]));
@@ -85,7 +87,7 @@ const nemesis = Object.entries(files).sort((a, b) => b[1] - a[1])[0];
 
 const result = {
   login: gh.login, window: gh.window, level,
-  class: { primary: ranked[0][0], secondary: ranked[1][0], scores },
+  class: { primary: ranked[0][0], secondary: ranked[1][0], scores, parts: Object.fromEntries(Object.entries(PARTS).map(([k, parts]) => [k, parts.map(([[one, label], value]) => ({ one, label, value }))])) },
   stats,
   categories: cat,
   github: { ...gh.totals, mergeRate: prs.length ? +(merged.length / prs.length).toFixed(3) : 0 },

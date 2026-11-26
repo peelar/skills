@@ -1,13 +1,12 @@
 # Insights
 
-`insights.json` is the only thing you write for the page. The template always renders the hero (class, level, stat bars), the numbers row, the activity heatmap and the footer from `stats.json`. You supply the epithet, the flavor line, and the choice and order of highlight modules.
+`insights.json` is the only thing you write for the page. The template always renders the hero (name, class, level, stat bars), the "Why <class>?" breakdown, the numbers row, the activity heatmap and the footer from `stats.json`. You supply the flavor line and the choice and order of highlight modules.
 
 ## Format
 
 ```json
 {
-  "epithet": "Reviews first, ships second, deletes everything.",
-  "flavor": "496 reviews and 75 docs PRs make the bard; the necromancer shows in PRs that delete twice what they add.",
+  "flavor": "You reviewed 412 PRs and merged most of your own within 90 minutes, often after 22:00.",
   "modules": [
     { "type": "agents", "headline": "A party of agents, 840 quests deep" },
     { "type": "selfFix" },
@@ -19,8 +18,7 @@
 
 | Field | Limit | Content |
 | --- | --- | --- |
-| `epithet` | 48 chars | A title for the character, read straight after the class name. |
-| `flavor` | 240 chars | Why this class: the two or three numbers that earned it. |
+| `flavor` | 200 chars | One plain sentence under your name: the two or three numbers that sum up the year. No metaphor here; the class breakdown already explains the class. |
 | `modules` | 3–6 | Types from the table below, in display order. |
 | `headline` | 90 chars, optional | Replaces a module's default title. Say what the number counts in plain words ("PRs in 43 repos", not "Loot from 43 repos"). |
 
@@ -50,6 +48,7 @@ Pick up to 10 public PRs: the `notable` list in `labels.json` plus the public en
 ## Writing
 
 - Every number you write comes from `stats.json`, `agents.json` or a PR you read. Quote it exactly.
+- Agent numbers cover `stats.agents.coverage.from` onward, not the whole year. When that date is weeks after January 1, the page already prints "since <date>" by the agent numbers; don't call them "this year" in your text.
 - Ground the voice in the RPG frame: quests, party, loot, bosses, slain bugs. One metaphor per sentence, and the plain fact must still read through it: a reader who skips the metaphor knows what was counted.
 - Keep private material off the page: no private repo names, PR titles, file paths, or project folder names unless the user chose to show them by name. `build.mjs` blocks the known strings; paraphrases are on you.
 - A plot twist is a fact that contradicts the class, the averages, or the obvious story. "You opened 40 PRs after 22:00" is a twist for a Monk, filler for a Rogue.

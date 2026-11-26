@@ -14,11 +14,13 @@ All scripts live in `scripts/`, need Node ≥ 22.15 and nothing else, and write 
 
 Run `node scripts/discover.mjs`. It is read-only and quick. It reports the GitHub login and PR count, which agent tools have history and where, whether Chrome, ffmpeg and the video dependencies are present, and a token estimate.
 
+For each agent tool, `records` counts raw files or threads and `since` is the oldest one. `agents.mjs` later merges T3 threads with the sessions they drive and sets subagents apart, so the page's session count is lower. Tools prune old history, so `since` is often months after January 1.
+
 If `gh` is missing or logged out, ask the user to run `gh auth login`; nothing else can start without it. If Node is too old, say which version is needed.
 
 ## 2. Plan card
 
-Show one short summary of what discovery found (one line per source, plus the estimate), then ask the questions below in one go. This is the only time you ask anything.
+Show one short summary of what discovery found (one line per source with its record count and `since` date, plus the estimate), then ask the questions below in one go. This is the only time you ask anything.
 
 Ask each as a plain question with its options worded as below: what the user gets and what it costs or reveals. Put the recommended option first. Use your question tool when you have one (the four questions fit one call); otherwise a numbered list and wait for the reply.
 

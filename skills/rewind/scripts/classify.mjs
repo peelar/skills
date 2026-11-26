@@ -6,7 +6,7 @@
 //     Reads <out>/labels/NNN.json written by the subagents and writes <out>/labels.json.
 import fs from "node:fs";
 import path from "node:path";
-import { args, outDir, readJSON, writeJSON, countBy } from "./lib.mjs";
+import { args, outDir, readJSON, writeJSON, countBy, modelTokens } from "./lib.mjs";
 
 export const CATEGORIES = ["feature", "bugfix", "hotfix", "refactor", "perf", "security", "docs", "test", "infra", "deps", "revert", "release", "chore"];
 
@@ -30,7 +30,8 @@ export function ruleLabel(p) {
   if (labels.includes("dependencies") || /^(chore\(deps|build\(deps|fix\(deps)|^(bump|update) (dependency|[@\w/.-]+ (from|to) )/i.test(t) || all(lock)) return "deps";
   if (SECURITY.test(t) || labels.some((l) => l.includes("security"))) return "security";
   if (/\bhotfix\b/i.test(t) || labels.includes("hotfix")) return "hotfix";
-  const cc = t.match(/^(\w+)(\([^)]*\))?!?:/)?.[1]?.toLowerCase();
+  // Leading tags such as "[migration] fix: …" or "[WIP] feat(x): …" come before the conventional-commit prefix.
+  const cc = t.replace(/^(\[[^\]]*\]\s*)+/, "").match(/^(\w+)(\([^)]*\))?!?:/)?.[1]?.toLowerCase();
   const map = { feat: "feature", feature: "feature", fix: "bugfix", bugfix: "bugfix", refactor: "refactor", perf: "perf", docs: "docs", doc: "docs", test: "test", tests: "test", ci: "infra", build: "infra", chore: "chore" };
   if (cc && map[cc]) return map[cc];
   if (labels.includes("bug")) return "bugfix";
@@ -61,11 +62,10 @@ if (cmd === "prepare") {
     batches.push(name);
   }
   writeJSON(path.join(dir, "rule-labels.json"), ruled);
-  const chars = batches.reduce((a, b) => a + fs.statSync(path.join(dir, "batches", `${b}.json`)).size, 0);
   console.log(JSON.stringify({
     total: gh.prs.length, ruleLabelled: Object.keys(ruled).length, forModel: picked.length, sampledOut: rest.length - picked.length,
     batches: batches.length, batchDir: path.join(dir, "batches"), labelDir: path.join(dir, "labels"),
-    estimatedModelTokens: Math.round(chars / 3.5) + batches.length * 30000,
+    estimatedModelTokens: modelTokens(picked.length, batches.length),
   }, null, 2));
 } else if (cmd === "merge") {
   const ruled = readJSON(path.join(dir, "rule-labels.json"), {});
