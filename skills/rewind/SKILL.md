@@ -65,7 +65,7 @@ Read `stats.json` and the `notable` list from `labels.json` (`node -e 'console.l
 
 ## 7. Build and check
 
-1. `node scripts/build.mjs [--hide-titles] [--show-projects] [--no-agents]`. A rewind for someone else always passes `--no-agents`; `score.mjs` and `build.mjs` also ignore any `agents.json` in its folder. It reads the private-repo choice from `stats.json`. Exit code 2 lists private repo names, private PR titles or hidden project names that reached the page: rewrite `insights.json` and build again. A privacy warning lists plain words in your text that are also private repo names; reword any that refer to the repo.
+1. `node scripts/build.mjs [--hide-titles] [--show-projects] [--no-agents]`. A rewind for someone else always passes `--no-agents`; `score.mjs` and `build.mjs` also ignore any `agents.json` in its folder. It reads the private-repo choice from `stats.json`. Exit code 2 lists private repo names, private PR titles or hidden project names that reached the page or your text (checked before long text is cut to length): rewrite `insights.json` and build again. A privacy warning lists dictionary words in your text that are also private repo names; reword any that refer to the repo.
 2. `node scripts/render.mjs` (hero) and `node scripts/render.mjs --full` (whole page) screenshot it with local Chrome. Look at both: every module renders, nothing overlaps, no text overflows. Fix `insights.json` when copy is the cause; report a template bug when it is not.
 3. Open `rewind.html` for the user (`open` on macOS, `xdg-open` on Linux).
 

@@ -134,13 +134,28 @@ function moduleData(type) {
 const json = JSON.stringify(rewind);
 // Bare private repo names ("ledgerline") are checked as whole words in the text you wrote only: generated data
 // legitimately holds short words ("release", "docs") that a private repo could share.
+// What you wrote, both as it reaches the page and as written: capping a long string must not hide a private title.
 const written = JSON.stringify([rewind.hero.flavor, rewind.modules.map((m) => [m.headline, m.items, m.title, m.value, m.text])]).toLowerCase();
+const writtenRaw = JSON.stringify(insights).toLowerCase();
 const publicNames = new Set([...publicRepos].map((r) => r.split("/")[1]));
-const bareNames = new Set(gh.prs.filter((p) => p.private && !showPrivate).map((p) => p.repo.split("/")[1].toLowerCase()).filter((n) => n.length >= 4 && !publicNames.has(n)));
 const escape = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-const leaks = [...secrets].filter((x) => json.toLowerCase().includes(x));
+const wholeWord = (x, text) => new RegExp(`(^|[^a-z0-9-])${escape(x)}($|[^a-z0-9-])`).test(text);
+const inYourText = (x) => wholeWord(x, written) || wholeWord(x, writtenRaw);
+// A bare private repo name ("ledgerline") blocks the build when it is in your text, unless it is a dictionary word
+// ("release", "apps"), which only warns. Without a dictionary every name blocks. Generated data is not checked:
+// it legitimately holds short words a private repo could share.
+const DICT = "/usr/share/dict/words";
+const dict = fs.existsSync(DICT) ? new Set(fs.readFileSync(DICT, "utf8").toLowerCase().split("\n")) : null;
+const plainWord = (x) => Boolean(dict) && [x, x.replace(/e?s$/, "")].some((w) => dict.has(w));
+const privatePrs = gh.prs.filter((p) => p.private && !showPrivate);
+const bareNames = [...new Set(privatePrs.map((p) => p.repo.split("/")[1].toLowerCase()).filter((n) => n.length >= 4 && !publicNames.has(n)))].filter(inYourText);
+// Private titles under 12 characters are too generic to search the whole page for; in your text they still block
+// as whole phrases when they have two or more words and are not part of a public title.
+const shortTitles = [...new Set(privatePrs.map((p) => p.title.toLowerCase().trim()))]
+  .filter((t) => t.length < 12 && t.split(/\s+/).length >= 2 && !publicTitles.some((x) => x.includes(t)) && inYourText(t));
+const leaks = [...[...secrets].filter((x) => json.toLowerCase().includes(x) || writtenRaw.includes(x)), ...bareNames.filter((x) => !plainWord(x)), ...shortTitles];
 if (leaks.length) { console.error(`Privacy check failed. These private strings would reach the page; rewrite insights.json without them:\n${leaks.map((x) => `  - ${x}`).join("\n")}`); process.exit(2); }
-const maybe = [...bareNames].filter((x) => new RegExp(`(^|[^a-z0-9-])${escape(x)}($|[^a-z0-9-])`).test(written));
+const maybe = bareNames.filter(plainWord);
 if (maybe.length) console.error(`Privacy warning: your text contains words that are also private repo names: ${maybe.join(", ")}. Keep them only where they are plain words, not the repo.`);
 // Half-width modules pair up two per row (the template's rule); one left alone leaves half its row empty.
 const WIDE = new Set(["agents", "pace", "acts", "records", "week", "plotTwists"]);
