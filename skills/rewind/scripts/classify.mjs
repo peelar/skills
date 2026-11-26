@@ -11,7 +11,7 @@ import { ruleLabel } from "./rules.mjs";
 
 export const CATEGORIES = ["feature", "bugfix", "hotfix", "refactor", "perf", "security", "docs", "test", "infra", "deps", "revert", "release", "chore"];
 
-const opts = args();
+const opts = args(["cap", "batch"], { positional: true });
 const dir = outDir(opts);
 const cmd = opts._[0];
 

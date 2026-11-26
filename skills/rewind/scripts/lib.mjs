@@ -6,16 +6,23 @@ import { execFileSync } from "node:child_process";
 
 export const HOME = os.homedir();
 
-export function args(argv = process.argv.slice(2)) {
+// Flags every script takes. Each script adds its own and gets a clear error for anything else,
+// so a mangled argument (a shell that did not split "--login x --out y") cannot fall back to your own folder.
+const COMMON = ["year", "out", "since", "until", "login"];
+
+export function args(flags = [], { positional = false, argv = process.argv.slice(2) } = {}) {
+  const known = new Set([...COMMON, ...flags]);
   const out = { _: [] };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a.startsWith("--")) {
       const [k, v] = a.slice(2).split("=");
+      if (!known.has(k)) fail(`Unknown option "${a}". This script takes: ${[...known].map((x) => `--${x}`).join(", ")}.`);
       if (v !== undefined) out[k] = v;
       else if (argv[i + 1] && !argv[i + 1].startsWith("--")) out[k] = argv[++i];
       else out[k] = true;
-    } else out._.push(a);
+    } else if (positional) out._.push(a);
+    else fail(`Unexpected argument "${a}".`);
   }
   return out;
 }
@@ -29,12 +36,22 @@ export function window(opts = {}) {
   return { year, from, to, fromISO: from.toISOString(), toISO: to.toISOString() };
 }
 
-/** --login as a GitHub login, or null for the logged-in user. Strips a leading "@"; rejects anything a login cannot be. */
+let viewer;
+/** The logged-in gh account, or null when gh cannot say (offline, logged out). */
+export function viewerLogin() {
+  if (viewer === undefined) {
+    try { viewer = execFileSync("gh", ["api", "user", "--jq", ".login"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim() || null; } catch { viewer = null; }
+  }
+  return viewer;
+}
+
+/** --login as a GitHub login, or null for the logged-in user (also when --login names them). Strips a leading "@". */
 export function subjectLogin(opts = {}) {
-  if (opts.login == null || opts.login === true) return opts.login === true ? fail("--login needs a GitHub login") : null;
+  if (opts.login == null) return null;
+  if (opts.login === true) fail("--login needs a GitHub login");
   const login = String(opts.login).replace(/^@/, "");
   if (!/^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/.test(login)) fail(`"${opts.login}" is not a GitHub login`);
-  return login;
+  return login.toLowerCase() === viewerLogin()?.toLowerCase() ? null : login;
 }
 const fail = (msg) => { console.error(msg); process.exit(1); };
 
@@ -44,6 +61,10 @@ export function outDir(opts = {}) {
   // A rewind for --login someone gets its own folder, so it never mixes with (or overwrites) your own.
   const login = subjectLogin(opts);
   const d = path.resolve(opts.out ?? path.join(HOME, ".rewind", login ? `${window(opts).year}-${login}` : String(window(opts).year)));
+  // Refuse a folder that already holds someone else's rewind: --login must name whoever github.json is about.
+  const gh = readJSON(path.join(d, "github.json"), null);
+  if (gh && login && gh.login.toLowerCase() !== login.toLowerCase()) fail(`${d} holds ${gh.login}'s rewind, not ${login}'s. Pass a different --out.`);
+  if (gh && !login && gh.isViewer === false) fail(`${d} holds ${gh.login}'s rewind. Pass --login ${gh.login}, or a different --out for your own.`);
   fs.mkdirSync(d, { recursive: true });
   return d;
 }

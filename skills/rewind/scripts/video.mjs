@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 import { execFileSync } from "node:child_process";
 import { args, outDir, which } from "./lib.mjs";
 
-const opts = args();
+const opts = args([]);
 const dir = outDir(opts);
 const VIDEO = path.join(path.dirname(path.dirname(fileURLToPath(import.meta.url))), "video");
 const props = path.join(dir, "rewind.json");

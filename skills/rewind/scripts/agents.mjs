@@ -2,10 +2,12 @@
 // Reads every detected agent tool, de-duplicates sessions, writes <out>/agents.json (metadata only: times, folder, branch, model, tokens, tool names, permission mode; no message text).
 // Usage: node agents.mjs [--year 2026] [--out ~/.rewind/2026] [--only claude-code,codex]
 import path from "node:path";
-import { args, window, outDir, writeJSON, countBy, sum, longestStreak, local } from "./lib.mjs";
+import { args, window, outDir, writeJSON, countBy, sum, longestStreak, local, subjectLogin } from "./lib.mjs";
 import { READERS } from "./readers/index.mjs";
 
-const opts = args();
+const opts = args(["only"]);
+// Agent history on this machine belongs to whoever sits at it, never to the person a --login rewind is about.
+if (subjectLogin(opts)) { console.error(`agents.mjs reads your own agent history; it does not run for --login ${opts.login}.`); process.exit(1); }
 const w = window(opts);
 const only = opts.only ? new Set(String(opts.only).split(",")) : null;
 

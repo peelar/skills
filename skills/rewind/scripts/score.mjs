@@ -4,7 +4,7 @@
 import path from "node:path";
 import { args, outDir, readJSON, writeJSON, countBy, longestStreak, local } from "./lib.mjs";
 
-const opts = args();
+const opts = args(["show-private"]);
 const dir = outDir(opts);
 const gh = readJSON(path.join(dir, "github.json"));
 if (!gh) throw new Error(`${dir}/github.json missing; run github.mjs first`);

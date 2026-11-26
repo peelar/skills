@@ -7,7 +7,7 @@ import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { args, window, outDir, writeJSON, subjectLogin } from "./lib.mjs";
 
-const opts = args();
+const opts = args(["public-only"]);
 const w = window(opts);
 
 function gql(query, vars = {}) {

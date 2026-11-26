@@ -7,7 +7,7 @@ import os from "node:os";
 import { spawn } from "node:child_process";
 import { args, outDir } from "./lib.mjs";
 
-const opts = args();
+const opts = args(["width", "height", "full", "name", "wait", "eval", "file"]);
 const dir = outDir(opts);
 const W = Number(opts.width ?? 1440), H = Number(opts.height ?? 900);
 const CHROMES = [process.env.CHROME_PATH, "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", "/Applications/Chromium.app/Contents/MacOS/Chromium", "/usr/bin/google-chrome", "/usr/bin/chromium"].filter(Boolean);

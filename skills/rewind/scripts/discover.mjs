@@ -9,7 +9,7 @@ import { args, window, which, version, modelTokens, subjectLogin } from "./lib.m
 import { READERS } from "./readers/index.mjs";
 import { ruleLabel } from "./rules.mjs";
 
-const opts = args();
+const opts = args([]);
 const w = window(opts);
 const SKILL = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 

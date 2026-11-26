@@ -9,7 +9,7 @@ import { CLASSES } from "./classes.mjs";
 import { READERS } from "./readers/index.mjs";
 
 const SKILL = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
-const opts = args();
+const opts = args(["hide-titles", "show-projects", "no-agents"]);
 const dir = outDir(opts);
 const s = readJSON(path.join(dir, "stats.json"));
 if (!s) throw new Error(`${dir}/stats.json missing; run score.mjs first`);
